@@ -148,8 +148,8 @@ export default function QualityWorkspacePage() {
         {notice && <p role="status" className="mt-5 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-700">{notice}</p>}
         <div aria-label="Review queue summary" className="mt-6 grid gap-3 sm:grid-cols-3">
           <div className="jx-panel p-4"><p className="text-xs font-semibold uppercase tracking-wide text-[#71808a]">Awaiting independent review</p><p className="mt-2 text-2xl font-semibold tabular-nums text-[#18212b]">{queue.length}</p></div>
-          <div className="rounded-lg border border-neutral-200 bg-white p-4"><p className="text-xs uppercase tracking-wide text-neutral-500">Projects represented</p><p className="mt-2 text-2xl font-semibold tabular-nums text-[#18212b]">{new Set(queue.map((entry) => entry.dataset.project_id)).size}</p></div>
-          <div className="rounded-lg border border-neutral-200 bg-white p-4"><p className="text-xs uppercase tracking-wide text-neutral-500">Datasets represented</p><p className="mt-2 text-2xl font-semibold tabular-nums text-[#18212b]">{datasetOptions.length}</p></div>
+          <div className="jx-panel p-4"><p className="text-xs font-semibold uppercase tracking-wide text-[#71808a]">Projects represented</p><p className="mt-2 text-2xl font-semibold tabular-nums text-[#18212b]">{new Set(queue.map((entry) => entry.dataset.project_id)).size}</p></div>
+          <div className="jx-panel p-4"><p className="text-xs font-semibold uppercase tracking-wide text-[#71808a]">Datasets represented</p><p className="mt-2 text-2xl font-semibold tabular-nums text-[#18212b]">{datasetOptions.length}</p></div>
         </div>
         <div className="mt-6 grid items-start gap-5 xl:grid-cols-[minmax(300px,360px)_minmax(0,1fr)]">
           <aside className="jx-panel p-4 xl:sticky xl:top-6">
