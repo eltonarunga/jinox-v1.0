@@ -26,9 +26,12 @@ const sections = [
   {
     label: "RESEARCH & TOOLS",
     items: [
-      { href: "/training", label: "Model development", mark: "M" },
+      { href: "/training", label: "Model preparation", mark: "M" },
       { href: "/twin", label: "Case records", mark: "R" },
       { href: "/clinical", label: "Clinical tools", mark: "T" },
+      { href: "/diagnostics", label: "Clinical assessments", mark: "A" },
+      { href: "/environment", label: "Environmental data", mark: "E" },
+      { href: "/genetics", label: "Genetics protocols", mark: "G" },
     ],
   },
 ];
