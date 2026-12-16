@@ -249,4 +249,3 @@ main .divide-neutral-100 > :not([hidden]) ~ :not([hidden]),
 main .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #edf1f3; }
 main .text-neutral-600, main .text-slate-600 { color: #52636e; }
 main .text-neutral-400, main .text-slate-400 { color: #82909a; }
-main .hover\\:border-neutral-400:hover { border-color: #9aadb6; }
