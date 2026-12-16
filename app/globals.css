@@ -4,12 +4,12 @@
 
 :root {
   color-scheme: light;
-  --jinox-ink: #171717;
-  --jinox-muted: #737373;
-  --jinox-line: #e5e5e5;
-  --jinox-canvas: #f7f7f6;
+  --jinox-ink: #18212b;
+  --jinox-muted: #687582;
+  --jinox-line: #dce3e8;
+  --jinox-canvas: #f3f6f7;
   --jinox-surface: #ffffff;
-  --jinox-sidebar: 252px;
+  --jinox-sidebar: 260px;
 }
 
 @layer base {
@@ -54,17 +54,6 @@
 
 
 /* JinoX scientific workspace foundations */
-:root {
-  --jinox-ink: #18212b;
-  --jinox-muted: #687582;
-  --jinox-line: #dce3e8;
-  --jinox-canvas: #f3f6f7;
-  --jinox-surface: #ffffff;
-  --jinox-sidebar: 260px;
-  --jinox-accent: #315f70;
-  --jinox-accent-soft: #eaf1f3;
-}
-
 @layer components {
   .jx-page {
     width: 100%;
@@ -227,3 +216,28 @@ main [class~="border-neutral-200"][class~="bg-white"] {
 }
 main a:focus-visible, main button:focus-visible { outline-color: #527887; }
 main :disabled { cursor: not-allowed; }
+
+/* Shared typography and action treatment for legacy route markup */
+main header h1 {
+  color: var(--jinox-ink);
+  font-weight: 650;
+  letter-spacing: -.04em;
+}
+main header p:first-child {
+  color: #72818d;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .15em;
+}
+main .bg-black, main .bg-neutral-900 {
+  background-color: #254c5b;
+}
+main .bg-black:hover, main .bg-neutral-900:hover {
+  background-color: #183c49;
+}
+main .text-neutral-500, main .text-slate-500 { color: #687782; }
+main .border-neutral-200, main .border-slate-200 { border-color: #dce3e8; }
+main .bg-neutral-50, main .bg-slate-50 { background-color: #f6f9fa; }
+main .rounded-2xl { border-radius: 13px; }
+main .rounded-xl { border-radius: 11px; }
+main .rounded-lg { border-radius: 9px; }
