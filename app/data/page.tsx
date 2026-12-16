@@ -32,10 +32,10 @@ type ObservationRecord = {
   status: string;
 };
 
-const field = "mt-1.5 w-full rounded-lg border border-neutral-200 bg-white px-3.5 py-2.5 text-sm text-neutral-800 outline-none focus:border-slate-500 focus:ring-4 focus:ring-slate-900/5";
-const button = "inline-flex min-h-10 items-center justify-center rounded-lg bg-black px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50";
-const secondary = "inline-flex min-h-10 items-center justify-center rounded-lg border border-neutral-200 bg-white px-3.5 py-2.5 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50";
-const panel = "rounded-lg border border-neutral-200 bg-white p-5 shadow-sm";
+const field = "jx-field";
+const button = "jx-button-primary";
+const secondary = "jx-button-secondary";
+const panel = "jx-panel p-5";
 
 const categories = ["dental_caries", "periodontal", "oral_mucosa", "fluorosis", "pain", "occlusion", "other"] as const;
 const counties = [

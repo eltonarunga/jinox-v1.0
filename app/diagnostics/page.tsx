@@ -6,9 +6,9 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type CaseRecord = { id: string; case_code: string; county: string };
 type Assessment = { id: string; case_id: string; assessment_type: string; clinician_impression: string; differential_notes: string; urgency: string; status: string; assessed_on: string };
-const field = "mt-1.5 w-full rounded-lg border border-neutral-200 bg-white px-3.5 py-2.5 text-sm text-neutral-800 outline-none focus:border-neutral-500 focus:ring-4 focus:ring-neutral-900/5";
-const button = "inline-flex min-h-10 items-center justify-center rounded-lg bg-black px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50";
-const panel = "rounded-lg border border-neutral-200 bg-white p-5 ";
+const field = "jx-field";
+const button = "jx-button-primary";
+const panel = "jx-panel p-5";
 const types = ["caries","periodontal","oral_mucosa","fluorosis","endodontic","occlusion","other"] as const;
 const urgencyLevels = ["not_recorded","routine","prompt_review","urgent_review","emergency_referral"] as const;
 const pretty = (value: string) => value.replaceAll("_"," ").replace(/\b\w/g, (c) => c.toUpperCase());

@@ -5,7 +5,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Profile = { id: string; email: string | null; display_name: string; institution: string; country: string; role: "member" | "researcher" | "clinician" | "admin" };
 const supabase = getSupabaseBrowserClient();
-const inputClass = "mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-black focus:ring-4 focus:ring-slate-900/10";
+const inputClass = "jx-field";
 
 export default function ProfilePage() {
   const [profile, setProfile] = useState<Profile | null>(null);

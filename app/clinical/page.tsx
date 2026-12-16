@@ -1,29 +1,31 @@
 import Link from "next/link";
 
 const tools = [
-  { title: "Clinical assessments", description: "Record clinician-entered assessments.", href: "/diagnostics" },
-  { title: "Environmental data", description: "Register fluoride and related sample measurements.", href: "/environment" },
-  { title: "Genetics protocols", description: "Store research protocol metadata. Individual prediction is disabled.", href: "/genetics" },
+  { number: "01", title: "Clinical assessments", description: "Record clinician-entered impressions for pseudonymous cases. This is a documentation workflow, not an AI diagnostic engine.", href: "/diagnostics", status: "Human-entered" },
+  { number: "02", title: "Environmental data", description: "Register fluoride and related sample measurements with source references.", href: "/environment", status: "Data entry" },
+  { number: "03", title: "Genetics protocols", description: "Document study populations, evidence and ethics status. Individual genetic prediction is disabled.", href: "/genetics", status: "Planning only" },
+  { number: "04", title: "Case records", description: "Review pseudonymous case metadata, uploaded asset inventory and dated observations.", href: "/twin", status: "Record viewer" },
 ];
 
 export default function ToolsPage() {
-  return <main className="min-h-screen bg-neutral-50 text-neutral-950">
-    <div className="mx-auto max-w-5xl px-5 py-10 sm:px-8">
-      <header className="border-b border-neutral-200 pb-6">
-        <p className="text-xs font-semibold uppercase tracking-[.18em] text-neutral-500">JinoX AI</p>
-        <p className="text-xs font-semibold uppercase tracking-[.16em] text-neutral-500">WORKSPACE / RESEARCH TOOLS</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">Additional tools</h1>
-        <p className="mt-2 text-sm text-neutral-600">Optional workflows outside the core data lifecycle.</p>
-      </header>
-      <div className="mt-6 grid gap-3 sm:grid-cols-2">
-        {tools.map((tool) => <Link key={tool.href} href={tool.href} className="border border-neutral-200 p-5 transition hover:border-neutral-500">
-          <h2 className="text-base font-semibold">{tool.title} <span aria-hidden="true">→</span></h2>
-          <p className="mt-2 text-sm leading-5 text-neutral-600">{tool.description}</p>
-        </Link>)}
-        <Link href="/admin" className="border border-neutral-200 p-5 transition hover:border-neutral-500">
-          <h2 className="text-base font-semibold">Administration <span aria-hidden="true">→</span></h2>
-          <p className="mt-2 text-sm leading-5 text-neutral-600">Manage user roles. Admin permissions are required.</p>
-        </Link>
+  return (
+    <main className="min-h-screen text-[#18212b]">
+      <div className="jx-page max-w-6xl">
+        <header className="jx-page-header">
+          <div><p className="jx-eyebrow">JINOX AI / RESEARCH TOOLS</p><h1 className="jx-heading">Specialist research workspaces</h1><p className="jx-subheading">Supporting workflows for clinical documentation, environmental measurements and research protocol management alongside the core data lifecycle.</p></div>
+        </header>
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          {tools.map((tool) => <Link key={tool.href} href={tool.href} className="group rounded-xl border border-[#dce3e8] bg-white p-5 transition hover:border-[#9aadb6] hover:shadow-sm">
+            <div className="flex items-center justify-between gap-3"><span className="font-mono text-[10px] text-[#91a0a9]">{tool.number}</span><span className="jx-status">{tool.status}</span></div>
+            <h2 className="mt-4 text-base font-semibold text-[#18212b]">{tool.title} <span className="text-[#315f70]">→</span></h2>
+            <p className="mt-2 text-sm leading-6 text-[#687582]">{tool.description}</p>
+          </Link>)}
+        </div>
+        <section className="jx-panel mt-6 flex flex-wrap items-center justify-between gap-4 p-5">
+          <div><p className="jx-eyebrow">PLATFORM ADMINISTRATION</p><h2 className="mt-1 text-sm font-semibold">Account and access management</h2><p className="mt-1 text-xs text-[#71808a]">Administrator access is required to manage user roles.</p></div>
+          <Link href="/admin" className="jx-button-secondary">Open administration <span aria-hidden="true">→</span></Link>
+        </section>
       </div>
-    </div>
-  </main>;
+    </main>
+  );
 }

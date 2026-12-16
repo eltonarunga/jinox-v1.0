@@ -8,7 +8,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 type Project = { id: string; name: string };
 type Dataset = { id: string; project_id: string; name: string; description: string; modality: string; source_type: string; consent_basis: string; license: string | null; record_count: number | null; status: string; created_at: string };
 const modalities = ["panoramic_xray", "periapical_xray", "bitewing_xray", "cbct", "intraoral_photo", "clinical_text", "genomic", "environmental", "other"];
-const inputClass = "mt-1 block w-full rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-sm text-neutral-900 outline-none focus:border-neutral-500 focus:ring-2 focus:ring-neutral-500/15";
+const inputClass = "jx-field";
 
 export default function DatasetsPage() {
   const [initialProjectId, setInitialProjectId] = useState("");

@@ -11,9 +11,9 @@ type Annotation = { id: string; dataset_item_id: string; annotator_id: string; l
 type Asset = { id: string; original_filename: string; modality: string; content_type: string; storage_path: string; status: string };
 type QueueEntry = { dataset: Dataset; item: Item; annotation: Annotation; asset: Asset | undefined };
 
-const field = "mt-1.5 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-neutral-500 focus:ring-4 focus:ring-neutral-900/5";
-const button = "inline-flex min-h-10 items-center justify-center rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white hover:bg-neutral-700 disabled:cursor-not-allowed disabled:opacity-50";
-const secondary = "inline-flex min-h-10 items-center justify-center rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-sm font-semibold text-neutral-700 hover:bg-neutral-50 disabled:opacity-50";
+const field = "jx-field";
+const button = "jx-button-primary";
+const secondary = "jx-button-secondary";
 const pretty = (value: string) => value.replaceAll("_", " ").replace(/\\b\\w/g, (part) => part.toUpperCase());
 
 export default function QualityWorkspacePage() {
