@@ -197,3 +197,26 @@
 @media (max-width: 640px) {
   .jx-page { padding-top: 1.5rem; padding-bottom: 2rem; }
 }
+
+/* Consistent canvas and surfaces across existing route screens */
+main.min-h-screen { background-color: var(--jinox-canvas); color: var(--jinox-ink); }
+main .rounded-lg.border.border-neutral-200.bg-white,
+main .rounded-xl.border.border-neutral-200.bg-white {
+  border-color: var(--jinox-line);
+  box-shadow: 0 1px 2px rgb(20 35 45 / 3%);
+}
+main input:not([type="checkbox"]):not([type="radio"]),
+main select,
+main textarea {
+  border-color: var(--jinox-line);
+}
+main input:focus,
+main select:focus,
+main textarea:focus {
+  border-color: #6d8996;
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(49 95 112 / 10%);
+}
+main table thead { background-color: #f5f8f9; }
+main table th { color: #657580; font-weight: 650; }
+main table tbody tr { border-color: #edf1f3; }
