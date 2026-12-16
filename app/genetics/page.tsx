@@ -4,8 +4,8 @@ import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Study = { id: string; study_name: string; target_phenotype: string; population_description: string; cohort_size: number | null; evidence_source: string; consent_and_ethics_status: string; analysis_plan: string; status: string; created_at: string };
-const field = "mt-1.5 w-full rounded-lg border border-neutral-200 bg-white px-3.5 py-2.5 text-sm text-neutral-800 outline-none focus:border-neutral-500 focus:ring-4 focus:ring-neutral-900/5";
-const button = "inline-flex min-h-10 items-center justify-center rounded-lg bg-black px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50";
+const field = "jx-field";
+const button = "jx-button-primary";
 const phenotypes = ["dental_caries","periodontal_disease","dental_fluorosis","craniofacial_development","other"] as const;
 const pretty = (value: string) => value.replaceAll("_"," ").replace(/\b\w/g, (c) => c.toUpperCase());
 
