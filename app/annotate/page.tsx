@@ -210,33 +210,34 @@ export default function AnnotatePage() {
     : [];
 
   return (
-    <main className="min-h-screen bg-[#f7f7f6] text-neutral-900">
-      <div className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
-        <section className="py-8">
-          <p className="text-xs font-bold uppercase tracking-[.18em] text-neutral-500">Data operations</p>
+    <main className="min-h-screen text-neutral-900">
+      <div className="jx-page max-w-[1500px]">
+        <header className="jx-page-header">
+          <div>
+          <p className="jx-eyebrow">DATA OPERATIONS / ANNOTATION</p>
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h1 className="mt-2 text-3xl font-semibold tracking-tight">Annotation workspace</h1>
-              <p className="mt-3 max-w-3xl text-sm leading-6 text-neutral-600">Prepare annotation tasks, assign researchers, and capture structured labels. Independent review takes place in the Quality Assurance workspace.</p>
+              <h1 className="jx-heading">Annotation workspace</h1>
+              <p className="jx-subheading">Prepare annotation tasks, assign researchers, and capture structured labels. Independent review takes place in the Quality Assurance workspace.</p>
             </div>
             <Link href="/quality" className={secondary + " shrink-0"}>
               Open quality assurance <span className="ml-2" aria-hidden="true">→</span>
             </Link>
           </div>
-        </section>
+        </header>
         {error && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
         {notice && <div role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
 
-        <section className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <section aria-label="Annotation workflow summary" className="mb-5 mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
             ["Queue", items.filter((item) => item.status === "queued").length],
             ["In progress", counts.inProgress],
             ["Awaiting QA", counts.submitted],
             ["Accepted", counts.accepted],
-          ].map(([title, value]) => <div key={title} className={panel}><p className="text-sm text-neutral-500">{title}</p><p className="mt-2 text-2xl font-semibold">{value}</p></div>)}
+          ].map(([title, value]) => <div key={title} className="jx-panel p-4"><p className="text-xs font-semibold uppercase tracking-wide text-[#71808a]">{title}</p><p className="mt-2 text-2xl font-semibold tabular-nums text-[#18212b]">{value}</p></div>)}
         </section>
 
-        <section className={panel}>
+        <section className="jx-panel mt-5 p-5">
           <label className="block max-w-xl text-sm font-semibold">Active dataset
             <select className={field} value={datasetId} onChange={(event) => { setDatasetId(event.target.value); void refresh(event.target.value); }}>
               <option value="">Select a dataset</option>
@@ -276,14 +277,14 @@ export default function AnnotatePage() {
           </section>
         )}
 
-        <section className="mt-5 grid gap-5 lg:grid-cols-[340px_minmax(0,1fr)]">
-          <aside className={panel}>
-            <div className="flex items-center justify-between gap-3"><h2 className="font-semibold">Task queue</h2><button type="button" className={secondary} onClick={() => void refresh(datasetId)}>Refresh</button></div>
-            <div className="mt-3 space-y-2">
+        <section aria-label="Annotation task workspace" className="mt-5 grid items-start gap-5 lg:grid-cols-[minmax(280px,340px)_minmax(0,1fr)]">
+          <aside className="jx-panel p-4 lg:sticky lg:top-6">
+            <div className="flex items-center justify-between gap-3"><div><p className="jx-eyebrow">WORK QUEUE</p><h2 className="mt-1 font-semibold text-[#18212b]">Task queue</h2></div><button type="button" className={secondary} onClick={() => void refresh(datasetId)}>Refresh</button></div>
+            <div className="mt-3 max-h-[65vh] space-y-2 overflow-y-auto pr-1">
               {items.map((item) => {
                 const asset = assets.find((candidate) => candidate.id === item.clinical_asset_id);
                 const assignee = members.find((member) => member.user_id === item.assigned_to);
-                return <button key={item.id} type="button" onClick={() => setSelectedItemId(item.id)} className={`w-full rounded-lg border p-3 text-left ${selectedItemId === item.id ? "border-black bg-neutral-50" : "border-neutral-200"}`}>
+                return <button key={item.id} type="button" onClick={() => setSelectedItemId(item.id)} className={`w-full rounded-lg border p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#527887] ${selectedItemId === item.id ? "border-[#315f70] bg-[#edf4f5] ring-1 ring-[#315f70]/10" : "border-[#dce3e8] hover:bg-[#f7f9fa]"}`}>
                   <span className="block truncate text-sm font-medium">{asset?.original_filename ?? "Authorized source asset"}</span>
                   <span className="mt-1 block text-xs text-neutral-500">{label(item.status)} · {assignee ? `Assigned: ${assignee.user_id.slice(0, 8)}…` : "Unassigned"}</span>
                 </button>;
@@ -292,7 +293,7 @@ export default function AnnotatePage() {
             </div>
           </aside>
 
-          <section className={panel}>
+          <section className="jx-panel min-w-0 p-5 sm:p-6">
             {!selectedItem || !selectedAsset ? <div className="flex min-h-64 flex-col items-center justify-center text-center"><p className="font-semibold">Select an authorized task</p><p className="mt-2 max-w-sm text-sm text-neutral-500">Source assets are visible only to their owner and authorized project collaborators.</p></div> : (
               <div className="space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
@@ -310,8 +311,8 @@ export default function AnnotatePage() {
                   {selectedItem.status !== "queued" && <p className="mt-1 text-xs text-neutral-500">Assignment is locked after work begins. A separately audited reassignment workflow is not yet available.</p>}
                 </div>}
 
-                {signedUrl ? <div className="relative mt-2 h-[520px] overflow-hidden rounded-lg border border-neutral-200 bg-neutral-50 p-2"><Image src={signedUrl} alt="Authorized private source asset preview" fill unoptimized sizes="(max-width: 1280px) 100vw, 60vw" className="object-contain" /></div> : <div className="flex min-h-48 items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center text-sm text-neutral-500">Preview is unavailable for this file type or your role cannot access its private object.</div>}
-                <p className="text-xs text-neutral-500">Signed preview URLs expire after five minutes. The source file remains private.</p>
+                {signedUrl ? <div className="relative mt-2 h-[min(65vh,680px)] min-h-[320px] overflow-hidden rounded-lg border border-[#dce3e8] bg-[#f4f7f8] p-2"><Image src={signedUrl} alt="Authorized private source asset preview" fill unoptimized sizes="(max-width: 1280px) 100vw, 60vw" className="object-contain" /></div> : <div className="flex min-h-48 items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center text-sm text-neutral-500">Preview is unavailable for this file type or your role cannot access its private object.</div>}
+                <p className="text-xs leading-5 text-[#71808a]">SOURCE EVIDENCE · Signed preview URLs expire after five minutes. The source file remains private.</p>
 
                 {canAnnotate ? <form className="space-y-4 border-t border-neutral-100 pt-5" onSubmit={(event) => { event.preventDefault(); void saveAnnotation(false); }}>
                   <div><p className="text-xs font-bold uppercase tracking-wider text-neutral-500">Annotation schema · oral-health-v1</p><h2 className="mt-1 text-lg font-semibold">Annotate assigned item</h2><p className="mt-1 text-sm text-neutral-500">Record a research label and uncertainty; this is not an automated clinical conclusion.</p></div>
