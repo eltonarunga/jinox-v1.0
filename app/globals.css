@@ -220,3 +220,10 @@ main textarea:focus {
 main table thead { background-color: #f5f8f9; }
 main table th { color: #657580; font-weight: 650; }
 main table tbody tr { border-color: #edf1f3; }
+
+main [class~="border-neutral-200"][class~="bg-white"] {
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgb(20 35 45 / 3%);
+}
+main a:focus-visible, main button:focus-visible { outline-color: #527887; }
+main :disabled { cursor: not-allowed; }
