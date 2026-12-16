@@ -241,3 +241,12 @@ main .bg-neutral-50, main .bg-slate-50 { background-color: #f6f9fa; }
 main .rounded-2xl { border-radius: 13px; }
 main .rounded-xl { border-radius: 11px; }
 main .rounded-lg { border-radius: 9px; }
+
+/* Shared page structure for secondary and administrative routes */
+main header { border-color: var(--jinox-line); }
+main section > h2, main aside > h2 { color: var(--jinox-ink); }
+main .divide-neutral-100 > :not([hidden]) ~ :not([hidden]),
+main .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #edf1f3; }
+main .text-neutral-600, main .text-slate-600 { color: #52636e; }
+main .text-neutral-400, main .text-slate-400 { color: #82909a; }
+main .hover\\:border-neutral-400:hover { border-color: #9aadb6; }
