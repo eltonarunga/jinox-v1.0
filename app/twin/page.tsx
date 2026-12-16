@@ -7,7 +7,7 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 type CaseRecord = { id: string; case_code: string; county: string; age_band: string | null; created_at: string; consent_status: string };
 type Asset = { id: string; modality: string; status: string; uploaded_at: string; byte_size: number };
 type Observation = { id: string; category: string; observation_code: string; finding: string; observed_on: string; status: string };
-const panel = "rounded-lg border border-neutral-200 bg-white p-5 ";
+const panel = "jx-panel p-5";
 const pretty = (value: string) => value.replaceAll("_"," ").replace(/\b\w/g, (c) => c.toUpperCase());
 const size = (bytes: number) => bytes >= 1024 * 1024 ? `${(bytes / (1024*1024)).toFixed(1)} MB` : `${Math.round(bytes/1024)} KB`;
 
