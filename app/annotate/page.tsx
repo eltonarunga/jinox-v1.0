@@ -11,10 +11,10 @@ type Item = { id: string; dataset_id: string; clinical_asset_id: string; status:
 type Member = { user_id: string; role: "owner" | "principal_investigator" | "researcher" | "reviewer" | "viewer" };
 type Annotation = { id: string; dataset_item_id: string; annotator_id: string; labels: Record<string, unknown>; notes: string; status: string; revision: number; updated_at: string };
 
-const field = "mt-1.5 w-full rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-slate-500 focus:ring-4 focus:ring-slate-900/5";
-const button = "inline-flex min-h-10 items-center justify-center rounded-lg bg-black px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50";
-const secondary = "inline-flex min-h-10 items-center justify-center rounded-lg border border-neutral-200 bg-white px-3 py-2.5 text-sm font-semibold text-neutral-700 disabled:opacity-50";
-const panel = "rounded-lg border border-neutral-200 bg-white p-5";
+const field = "jx-field";
+const button = "jx-button-primary";
+const secondary = "jx-button-secondary";
+const panel = "jx-panel p-5";
 
 function label(value: string) {
   return value.replaceAll("_", " ").replace(/\b\w/g, (character) => character.toUpperCase());
