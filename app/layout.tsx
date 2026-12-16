@@ -26,8 +26,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body className="min-h-screen bg-[#f7f7f6] text-neutral-900 antialiased">
+        <a href="#main-content" className="sr-only z-[100] rounded-md bg-white px-4 py-3 text-sm font-semibold text-[#254c5b] focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to main content</a>
         <SiteNavigation />
-        <div className="app-content flex min-h-screen min-w-0 flex-col">
+        <div id="main-content" className="app-content flex min-h-screen min-w-0 flex-col">
           <div className="flex-1">{children}</div>
           <SiteFooter />
         </div>
