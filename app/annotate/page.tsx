@@ -213,17 +213,14 @@ export default function AnnotatePage() {
     <main className="min-h-screen text-neutral-900">
       <div className="jx-page max-w-[1500px]">
         <header className="jx-page-header">
-          <div>
-          <p className="jx-eyebrow">DATA OPERATIONS / ANNOTATION</p>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h1 className="jx-heading">Annotation workspace</h1>
-              <p className="jx-subheading">Prepare annotation tasks, assign researchers, and capture structured labels. Independent review takes place in the Quality Assurance workspace.</p>
-            </div>
-            <Link href="/quality" className={secondary + " shrink-0"}>
-              Open quality assurance <span className="ml-2" aria-hidden="true">→</span>
-            </Link>
+          <div className="max-w-3xl">
+            <p className="jx-eyebrow">DATA OPERATIONS / ANNOTATION</p>
+            <h1 className="jx-heading">Annotation workspace</h1>
+            <p className="jx-subheading">Prepare annotation tasks, assign researchers, and capture structured labels. Independent review takes place in the Quality Assurance workspace.</p>
           </div>
+          <Link href="/quality" className={secondary + " shrink-0"}>
+            Open quality assurance <span className="ml-2" aria-hidden="true">→</span>
+          </Link>
         </header>
         {error && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
         {notice && <div role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
