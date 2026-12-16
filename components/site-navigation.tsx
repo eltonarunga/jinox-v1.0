@@ -103,7 +103,7 @@ export function SiteNavigation() {
     <nav aria-label="Primary navigation" className="space-y-7">
       {sections.map((section) => (
         <section key={section.label} aria-label={section.label.toLowerCase().replaceAll("&", "and")}>
-          <p className="mb-2 px-3 text-[10px] font-semibold tracking-[.16em] text-neutral-400">{section.label}</p>
+          <p className="mb-2 px-3 text-[10px] font-semibold tracking-[.16em] text-[#82909a]">{section.label}</p>
           <ul className="space-y-1">
             {section.items.map((item) => {
               const active = isActive(pathname, item.href);
@@ -112,9 +112,9 @@ export function SiteNavigation() {
                   <Link
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`group flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors ${active ? "bg-neutral-900 text-white shadow-sm" : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"}`}
+                    className={`group flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors ${active ? "bg-[#254c5b] text-white shadow-sm" : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"}`}
                   >
-                    <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded text-[10px] font-bold ${active ? "bg-white/15 text-white" : "bg-neutral-100 text-neutral-500 group-hover:bg-white"}`}>{item.mark}</span>
+                    <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded text-[10px] font-bold ${active ? "bg-white/15 text-white" : "bg-[#edf2f4] text-[#60727e] group-hover:bg-white"}`}>{item.mark}</span>
                     <span>{item.label}</span>
                     {active && <span className="ml-auto size-1.5 rounded-full bg-white" aria-hidden="true" />}
                   </Link>
@@ -128,7 +128,7 @@ export function SiteNavigation() {
   );
 
   const accountActions = (
-    <div className="border-t border-neutral-200 pt-4">
+    <div className="border-t border-[#e1e7eb] pt-4">
       {user && (
         <Link href="/profile" className="mb-2 flex min-w-0 items-center gap-3 rounded-lg px-3 py-2 hover:bg-neutral-100">
           <span className="grid size-8 shrink-0 place-items-center rounded-full bg-neutral-200 text-xs font-semibold text-neutral-700">{(user.email?.[0] ?? "U").toUpperCase()}</span>
@@ -155,12 +155,12 @@ export function SiteNavigation() {
 
   return (
     <>
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[252px] flex-col border-r border-neutral-200 bg-white lg:flex">
-        <Link href="/" className="flex h-[76px] shrink-0 items-center gap-3 border-b border-neutral-100 px-6" aria-label="JinoX AI overview">
-          <span className="grid size-9 place-items-center rounded-lg bg-neutral-950 text-lg font-semibold tracking-tight text-white">J</span>
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[260px] flex-col border-r border-[#dce3e8] bg-[#fbfcfc] lg:flex">
+        <Link href="/" className="flex h-[78px] shrink-0 items-center gap-3 border-b border-[#e7ecef] px-6" aria-label="JinoX AI overview">
+          <span className="grid size-9 place-items-center rounded-lg bg-[#254c5b] text-lg font-semibold tracking-tight text-white">J</span>
           <span>
-            <span className="block text-[15px] font-semibold tracking-tight text-neutral-950">JinoX AI</span>
-            <span className="mt-0.5 block text-[9px] font-medium uppercase tracking-[.18em] text-neutral-400">Data operations</span>
+            <span className="block text-[15px] font-semibold tracking-tight text-[#18212b]">JinoX AI</span>
+            <span className="mt-0.5 block text-[9px] font-semibold uppercase tracking-[.18em] text-[#82909a]">Data operations</span>
           </span>
         </Link>
         <div className="flex-1 overflow-y-auto px-4 py-6">{navigationLinks}</div>
