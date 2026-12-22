@@ -307,7 +307,7 @@ export default function DataIntakePage() {
         </header>
 
         <PrototypeDataNotice className="mt-5" />
-        <p className="mt-2 text-xs leading-5 text-neutral-500">This intake does not perform diagnosis, server-side content inspection, malware scanning, image/DICOM pixel de-identification, or model inference.</p>
+        <p className="mt-2 text-xs leading-5 text-neutral-500">New uploads remain private and pending review. This intake does not perform diagnosis, server-side content inspection, malware scanning, image/DICOM pixel de-identification, or model inference; a pending status does not certify file contents or suitability.</p>
         {error && <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
         {notice && <div role="status" className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</div>}
 
