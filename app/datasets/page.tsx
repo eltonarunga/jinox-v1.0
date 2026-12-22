@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { PrototypeDataNotice } from "@/components/prototype-data-notice";
 import type { Session } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 
@@ -90,6 +91,7 @@ export default function DatasetsPage() {
 
   return <main className="min-h-screen bg-[#f7f7f6] px-4 py-8 text-neutral-900 sm:px-8"><div className="mx-auto max-w-[1440px]">
     <header className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-6"><div><p className="text-xs font-semibold uppercase tracking-[.16em] text-neutral-500">Data operations / catalogue</p><h1 className="mt-2 text-3xl font-semibold tracking-tight text-neutral-950">Dataset workspace</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-600">Register and review dataset metadata. Source files must use a separately authorized private intake workflow.</p></div><Link href="/data" className="inline-flex min-h-10 items-center rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm font-semibold text-neutral-700 hover:bg-neutral-50">Open data intake</Link></header>
+    <PrototypeDataNotice className="mb-5" />
     {error && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}{notice && <p role="status" className="mb-4 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-700">{notice}</p>}
     <section className="mb-6 rounded-xl border border-neutral-200 bg-white p-5 shadow-sm"><label className="block max-w-lg text-sm font-medium">Active project<select value={projectId} onChange={(event) => { setProjectId(event.target.value); void load(event.target.value); }} className={inputClass}>{projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>{projects.length === 0 && <p className="mt-3 text-sm text-neutral-500">Create a project before registering a dataset.</p>}</section>
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
