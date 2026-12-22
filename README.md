@@ -2,7 +2,6 @@
 
 > **Prototype data restriction:** Do not upload real patient data, identifiable clinical records, radiographs, scans, genomic data, or other sensitive health information. File inspection, malware scanning, and robust de-identification are not complete. Use synthetic data only until these controls and project-specific governance are verified.
 
-
 **JinoX AI is an AI data operations platform and managed data services business, focused initially on oral and craniofacial health.** Its operating model is inspired by data-centric AI companies: help customers and research teams collect, curate, annotate, quality-check, package, and ultimately use high-quality datasets to develop and evaluate AI models.
 
 JinoX's differentiation is its oral-health domain focus, East African research context, specialist human-in-the-loop workflows, and responsible handling of sensitive health data.
@@ -74,6 +73,7 @@ supabase/migrations/  Ordered database and RLS migrations
 tests/unit/           Unit tests for validation and shared rules
 tests/integration/    Staging-oriented authorization tests
 docs/product/         Product strategy and operating model
+docs/wiki/            Wiki-style project guide
 docs/                 Architecture, governance, implementation, and testing guides
 design.md             Product and interaction design specification
 planning.md           Milestones, sequencing, and acceptance gates
@@ -82,10 +82,11 @@ tasks.md              Actionable implementation backlog
 
 ## Documentation
 
-Start with the [documentation index](docs/README.md).
+Start with the [documentation index](docs/README.md) or the [JinoX wiki-style guide](docs/wiki/Home.md).
 
 | Document | Purpose |
 | --- | --- |
+| [Wiki-style project guide](docs/wiki/Home.md) | Product, architecture, workflows, governance, developer setup, roadmap, and FAQ |
 | [Product operating model](docs/product/operating-model.md) | Data operations business model, workflow, roles, and target modules |
 | [Design specification](design.md) | User experience aligned to collection, annotation, QA, delivery, and model workflows |
 | [Architecture](docs/architecture/README.md) | Current architecture, boundaries, security invariants, and target structure |
