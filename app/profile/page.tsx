@@ -52,5 +52,5 @@ export default function ProfilePage() {
     {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">{error}</p>}{notice && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}<button disabled={saving} className="rounded-xl bg-black px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50">{saving ? "Saving…" : "Save profile"}</button></form>}
     {!loading && !profile && error && <p role="alert" className="mt-6 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
     <p className="mt-5 text-xs leading-5 text-slate-400">Your profile does not contain clinical records. Clinical data remains subject to separate research governance and database access policies.</p>
-  </div></div></main>;
+  </div></main>;
 }
