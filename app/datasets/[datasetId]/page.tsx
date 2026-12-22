@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PrototypeDataNotice } from "@/components/prototype-data-notice";
 import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -181,6 +182,7 @@ export default function DatasetDetailPage() {
           <div className="flex flex-wrap items-start justify-between gap-4"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-[.16em] text-neutral-500">Dataset workspace</p><h1 className="mt-2 break-words text-3xl font-semibold tracking-tight">{dataset.name}</h1><p className="mt-2 text-sm text-neutral-600">{pretty(dataset.modality)} <span className="mx-2 text-neutral-300">·</span> {pretty(dataset.source_type)}</p></div><span className="rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700">{pretty(dataset.status)}</span></div>
           {dataset.description && <p className="mt-5 max-w-3xl whitespace-pre-wrap text-sm leading-6 text-neutral-600">{dataset.description}</p>}
         </header>
+        <PrototypeDataNotice className="mt-5" />
 
         {error && <p role="alert" className="mt-5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
         {notice && <p role="status" className="mt-5 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-700">{notice}</p>}
