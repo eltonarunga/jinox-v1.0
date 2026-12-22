@@ -162,7 +162,7 @@ export default function AssetReviewPage() {
   }
 
   return (
-    <main className="min-h-screen text-[#18212b]"><div className="jx-page max-w-6xl">
+    <main className="min-h-screen bg-[#f7f7f7] px-4 py-8 text-slate-900 sm:px-8">
       <div className="mx-auto max-w-6xl">
         <header className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-6">
           <div>
