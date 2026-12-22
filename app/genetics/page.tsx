@@ -67,7 +67,7 @@ export default function GeneticsWorkspacePage() {
   }
 
   return <main className="min-h-screen text-[#18212b]"><div className="jx-page max-w-5xl">
-    <header className="jx-page-header"><p className="jx-eyebrow">RESEARCH GOVERNANCE / GENETICS</p><h1 className="jx-heading">Genetics research protocols</h1><p className="jx-subheading">Register research protocols and document the evidence, population and ethics status needed before any genomic analysis is considered.</p></header>
+    <header className="jx-page-header"><div><p className="jx-eyebrow">RESEARCH GOVERNANCE / GENETICS</p><h1 className="jx-heading">Genetics research protocols</h1><p className="jx-subheading">Register research protocols and document the evidence, population and ethics status needed before any genomic analysis is considered.</p></div></header>
     <div className="jx-notice mt-5"><strong>Individual genetic prediction is disabled.</strong> This section stores study metadata only. It does not accept raw genomic files, infer genetic variants, calculate polygenic scores or predict individual disease risk. Those functions require dedicated genomic privacy controls, ethics approval, suitable datasets, population-specific validation and expert review.</div>
     {error && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {notice && <p role="status" className="jx-notice mt-4">{notice}</p>}
