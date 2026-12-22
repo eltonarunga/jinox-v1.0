@@ -4,13 +4,28 @@ This directory contains the maintained product, operating-model, technical, gove
 
 ## Start here
 
+- [Wiki-style project guide](wiki/Home.md) — accessible overview of the product, architecture, workflows, governance, developer setup, roadmap, and FAQ.
 - [Repository overview and local setup](../README.md)
 - [Product operating model](product/operating-model.md)
 - [Product and design specification](../design.md)
 - [Milestone plan](../planning.md)
 - [Pending engineering tasks](../tasks.md)
 
-## Product and technical documentation
+## Wiki-style guide
+
+The [wiki home](wiki/Home.md) is an orientation layer maintained in the main repository under `docs/wiki/`. It is not a separate GitHub Wiki repository. This keeps documentation versioned with source code and reviewable through normal pull requests.
+
+| Guide | Audience | What it covers |
+| --- | --- | --- |
+| [Product overview](wiki/Product-Overview.md) | Product, operations, partners | Product thesis, users, scope, and current boundaries |
+| [Architecture](wiki/Architecture.md) | Engineers and technical reviewers | Stack, repository map, logical architecture, security invariants |
+| [Workflows and modules](wiki/Workflows.md) | Product and operations | Lifecycle stages and current application workspaces |
+| [Governance and security](wiki/Governance.md) | Project owners, stewards, security reviewers | Sensitive-data restrictions, access, release, and research safety |
+| [Developer guide](wiki/Developer-Guide.md) | Contributors | Setup, checks, and contribution safeguards |
+| [Roadmap and status](wiki/Roadmap.md) | Product and engineering | Current implementation boundaries and milestone sequence |
+| [FAQ](wiki/FAQ.md) | All readers | Common product and engineering questions |
+
+## Detailed product and technical documentation
 
 | Document | Audience | What it covers |
 | --- | --- | --- |
