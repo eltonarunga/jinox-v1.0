@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PrototypeDataNotice } from "@/components/prototype-data-notice";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -52,6 +53,7 @@ export default function DigitalTwinPage() {
   const selected = cases.find((item) => item.id === caseId);
   return <main className="min-h-screen text-[#18212b]"><div className="jx-page max-w-6xl">
     <header className="jx-page-header"><div><p className="jx-eyebrow">CASE MANAGEMENT / SOURCE RECORDS</p><h1 className="jx-heading">Case records</h1><p className="jx-subheading">Review uploaded files and dated observations for a selected case.</p></div></header>
+    <PrototypeDataNotice className="mt-5" />
     <div className="jx-notice mt-5"><strong>Record viewer only.</strong> 3D and biological simulation are not available.</div>
     {error && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     <section className={`${panel} mt-6`}><label className="block text-sm font-medium">Case profile<select className="mt-1.5 w-full rounded-lg border border-neutral-200 bg-white px-3.5 py-2.5 text-sm" value={caseId} onChange={e=>setCaseId(e.target.value)}><option value="">Select a case</option>{cases.map(c=><option key={c.id} value={c.id}>{c.case_code} · {c.county}</option>)}</select></label>
