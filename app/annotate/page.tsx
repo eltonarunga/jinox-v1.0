@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { PrototypeDataNotice } from "@/components/prototype-data-notice";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -222,6 +223,7 @@ export default function AnnotatePage() {
             Open quality assurance <span className="ml-2" aria-hidden="true">→</span>
           </Link>
         </header>
+        <PrototypeDataNotice className="mt-5" />
         {error && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
         {notice && <div role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
 

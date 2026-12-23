@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { PrototypeDataNotice } from "@/components/prototype-data-notice";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { expectedMimeType, uploadTypes, validateUpload, type UploadModality } from "@/lib/validation/uploads";
@@ -305,9 +306,8 @@ export default function DataIntakePage() {
           <Link href="/datasets" className={secondary}>Dataset workspace</Link>
         </header>
 
-        <div className="mt-5 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
-          <strong>Data governance rule.</strong> Upload only data you are authorized to use. Exclude names, national IDs, contact details and identifiers embedded in images or filenames. Files remain private and pending review. This workflow does not perform diagnosis, server-side content sniffing, malware scanning, image/DICOM pixel de-identification or model inference. CSV/JSON checks run in the browser and are not a security boundary.
-        </div>
+        <PrototypeDataNotice className="mt-5" />
+        <p className="mt-2 text-xs leading-5 text-neutral-500">New uploads remain private and pending review. This intake does not perform diagnosis, server-side content inspection, malware scanning, image/DICOM pixel de-identification, or model inference; a pending status does not certify file contents or suitability.</p>
         {error && <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
         {notice && <div role="status" className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</div>}
 

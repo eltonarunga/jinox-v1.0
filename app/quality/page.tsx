@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { PrototypeDataNotice } from "@/components/prototype-data-notice";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
@@ -144,6 +145,7 @@ export default function QualityWorkspacePage() {
           <div><p className="jx-eyebrow">DATA OPERATIONS / INDEPENDENT REVIEW</p><h1 className="jx-heading">Quality assurance</h1><p className="jx-subheading">Review submitted annotations against their source evidence. Decisions are recorded through the existing review workflow.</p></div>
           <button type="button" className={secondary} onClick={() => void load()}>Refresh queue</button>
         </header>
+        <PrototypeDataNotice className="mt-5" />
         {error && <p role="alert" className="mt-5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
         {notice && <p role="status" className="mt-5 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-700">{notice}</p>}
         <div aria-label="Review queue summary" className="mt-6 grid gap-3 sm:grid-cols-3">

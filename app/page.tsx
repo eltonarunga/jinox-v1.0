@@ -1,8 +1,9 @@
 import Link from "next/link";
+import { PrototypeDataNotice } from "@/components/prototype-data-notice";
 
 const workspaces = [
   { number: "01", title: "Projects", description: "Define research scope, project ownership and access.", href: "/projects", action: "Manage projects", mark: "P" },
-  { number: "02", title: "Data collection", description: "Register pseudonymous cases, source files and structured observations.", href: "/data", action: "Open data intake", mark: "C", featured: true },
+  { number: "02", title: "Data collection", description: "Register synthetic test cases, source files and structured observations.", href: "/data", action: "Open data intake", mark: "C", featured: true },
   { number: "03", title: "Datasets", description: "Organize dataset metadata, source items and curation decisions.", href: "/datasets", action: "Explore datasets", mark: "D" },
 ];
 
@@ -19,16 +20,16 @@ const researchTools = [
 ];
 
 const lifecycle = [
-  { step: "01", title: "Collect", detail: "Cases and source files", state: "Available", href: "/data" },
-  { step: "02", title: "Curate", detail: "Governed dataset membership", state: "Available", href: "/datasets" },
-  { step: "03", title: "Annotate", detail: "Expert labels and task assignment", state: "Available", href: "/annotate" },
-  { step: "04", title: "Review", detail: "Independent quality decisions", state: "Available", href: "/quality" },
-  { step: "05", title: "Deliver", detail: "Controlled dataset exports", state: "In development", href: "/datasets" },
-  { step: "06", title: "Develop", detail: "Model preparation and execution", state: "Preparation only", href: "/training" },
+  { step: "01", title: "Collect", detail: "Synthetic test records and files only", state: "Synthetic only", href: "/data" },
+  { step: "02", title: "Curate", detail: "Dataset metadata and item foundations", state: "Foundations", href: "/datasets" },
+  { step: "03", title: "Annotate", detail: "Annotation records; task orchestration is incomplete", state: "Foundations", href: "/annotate" },
+  { step: "04", title: "Review", detail: "Review decisions; independent QA operations are incomplete", state: "Foundations", href: "/quality" },
+  { step: "05", title: "Deliver", detail: "Controlled dataset packaging and exports", state: "In development", href: "/datasets" },
+  { step: "06", title: "Develop", detail: "Model preparation only; no training execution", state: "Preparation only", href: "/training" },
 ];
 
 function Status({ value }: { value: string }) {
-  const tone = value === "Available" ? "border-[#cbd9de] bg-[#edf4f5] text-[#315f70]" : value === "In development" ? "border-amber-200 bg-amber-50 text-amber-800" : "border-neutral-200 bg-neutral-50 text-neutral-500";
+  const tone = value === "Foundations" ? "border-[#cbd9de] bg-[#edf4f5] text-[#315f70]" : value === "In development" || value === "Synthetic only" ? "border-amber-200 bg-amber-50 text-amber-800" : "border-neutral-200 bg-neutral-50 text-neutral-500";
   return <span className={`inline-flex shrink-0 items-center rounded-full border px-2.5 py-1 text-[10px] font-semibold ${tone}`}>{value}</span>;
 }
 
@@ -47,6 +48,8 @@ export default function Home() {
             <Link href="/data" className="jx-button-primary">Collect data <span aria-hidden="true">→</span></Link>
           </div>
         </header>
+
+        <PrototypeDataNotice className="mt-5" />
 
         <section className="mt-8" aria-labelledby="workspace-heading">
           <div className="flex flex-wrap items-end justify-between gap-3">
