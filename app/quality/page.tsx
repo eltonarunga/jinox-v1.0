@@ -15,7 +15,7 @@ type QueueEntry = { dataset: Dataset; item: Item; annotation: Annotation; asset:
 const field = "jx-field";
 const button = "jx-button-primary";
 const secondary = "jx-button-secondary";
-const pretty = (value: string) => value.replaceAll("_", " ").replace(/\\b\\w/g, (part) => part.toUpperCase());
+const pretty = (value: string) => value.replaceAll("_", " ").replace(/\b\w/g, (part) => part.toUpperCase());
 
 export default function QualityWorkspacePage() {
   const supabase = useMemo(() => getSupabaseBrowserClient(), []);
