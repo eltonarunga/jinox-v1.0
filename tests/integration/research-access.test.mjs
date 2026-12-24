@@ -57,14 +57,22 @@ test("principal investigators cannot promote themselves or manage project member
 }, async () => {
   const principalInvestigator = clientFor(env.JINOX_TEST_PRINCIPAL_INVESTIGATOR_TOKEN);
   const viewer = clientFor(env.JINOX_TEST_VIEWER_TOKEN);
-  const [{ data: piAuth, error: piAuthError }, { data: viewerAuth, error: viewerAuthError }] = await Promise.all([
+  const unrelated = clientFor(env.JINOX_TEST_UNRELATED_TOKEN);
+  const [
+    { data: piAuth, error: piAuthError },
+    { data: viewerAuth, error: viewerAuthError },
+    { data: unrelatedAuth, error: unrelatedAuthError },
+  ] = await Promise.all([
     principalInvestigator.auth.getUser(),
     viewer.auth.getUser(),
+    unrelated.auth.getUser(),
   ]);
   assert.equal(piAuthError, null);
   assert.equal(viewerAuthError, null);
+  assert.equal(unrelatedAuthError, null);
   assert.ok(piAuth.user?.id);
   assert.ok(viewerAuth.user?.id);
+  assert.ok(unrelatedAuth.user?.id);
 
   const membershipQuery = () => principalInvestigator.from("research_project_members")
     .select("role")
@@ -79,6 +87,12 @@ test("principal investigators cannot promote themselves or manage project member
     .update({ role: "owner" })
     .eq("project_id", env.JINOX_TEST_PROJECT_ID)
     .eq("user_id", piAuth.user.id);
+  if (!promotionError) {
+    await principalInvestigator.from("research_project_members")
+      .update({ role: "principal_investigator" })
+      .eq("project_id", env.JINOX_TEST_PROJECT_ID)
+      .eq("user_id", piAuth.user.id);
+  }
   assert.ok(promotionError, "A principal investigator must not promote their own membership to owner");
 
   const { data: afterPromotion, error: afterPromotionError } = await membershipQuery();
@@ -88,15 +102,29 @@ test("principal investigators cannot promote themselves or manage project member
   const { error: addMemberError } = await principalInvestigator.from("research_project_members")
     .insert({
       project_id: env.JINOX_TEST_PROJECT_ID,
-      user_id: viewerAuth.user.id,
+      user_id: unrelatedAuth.user.id,
       role: "reviewer",
     });
+  if (!addMemberError) {
+    await principalInvestigator.from("research_project_members")
+      .delete()
+      .eq("project_id", env.JINOX_TEST_PROJECT_ID)
+      .eq("user_id", unrelatedAuth.user.id);
+  }
   assert.ok(addMemberError, "A principal investigator must not add project members");
 
   const { error: removeMemberError } = await principalInvestigator.from("research_project_members")
     .delete()
     .eq("project_id", env.JINOX_TEST_PROJECT_ID)
     .eq("user_id", viewerAuth.user.id);
+  if (!removeMemberError) {
+    await principalInvestigator.from("research_project_members")
+      .insert({
+        project_id: env.JINOX_TEST_PROJECT_ID,
+        user_id: viewerAuth.user.id,
+        role: "viewer",
+      });
+  }
   assert.ok(removeMemberError, "A principal investigator must not remove project members");
 });
 
