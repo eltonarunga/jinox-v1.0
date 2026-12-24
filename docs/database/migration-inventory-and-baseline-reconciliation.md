@@ -43,6 +43,21 @@ The following list reflects the current ordered migration directory.
 
 ## Findings requiring action
 
+### 0. The missing legacy tables are not all equally obsolete
+
+A follow-up source trace confirms that two of the legacy tables are still used by current API handlers through `lib/supabase.ts`:
+
+| Table | Current consumer | Access needed | Baseline/security decision |
+|---|---|---|---|
+| `public.counties` | `GET /api/counties` and `GET /api/environment/fluoride` | Read-only access for the server-side anon-key client | Retain only source-attributed aggregate surveillance fields; enable RLS and grant public/anon read only if the data is approved for public release. No public insert/update/delete. |
+| `public.dataset_snapshots` | `GET /api/dataset/summary` | Read-only access for the server-side anon-key client | Retain aggregate counts, modalities, licence and capture time; enable RLS and grant public/anon read only if approved. No public writes. |
+| `public.model_versions` | Migration 3 cleanup predicate only; `GET /api/model/performance` intentionally returns 503 and explicitly refuses to expose legacy rows as validated metrics | No application read/write access | Either retain a locked compatibility table so the historical cleanup migration can replay, or redesign the legacy cleanup migration only after migration-history reconciliation. Do not expose old metrics. |
+| `public.screenings` | No current route or migration consumer identified | None | Do not recreate. The retired prototype schema's anonymous insert policy must not return. |
+
+This changes the baseline decision: `counties` and `dataset_snapshots` are active read dependencies, not disposable remnants. A clean install needs their schema and deliberate read policies. The source code does not establish that any existing county readings or dataset snapshots are accurate, licensed, or approved for public release; the baseline must not seed or invent records. Public read access is a policy choice that requires data-owner approval, not a default inferred from the former schema.
+
+The old `model_versions` table is different: the current model-performance endpoint is intentionally disabled, so a table retained only to satisfy the old cleanup migration must have RLS enabled and all privileges revoked from `anon` and `authenticated`. The legacy `screenings` table and its anonymous insert policy are outside the supported current workflow and must remain absent.
+
 ### 1. Missing versioned baseline for legacy public-health tables
 
 Migrations 3 and 4 still operate on `public.dataset_snapshots`, `public.model_versions` and `public.counties`. The current timestamped migration directory does not create these tables. The former `supabase/schema.sql` prototype contained them, but that file is now a deprecation notice explicitly marked DO NOT APPLY.
