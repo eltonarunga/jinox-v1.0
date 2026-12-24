@@ -1,7 +1,7 @@
 # Incremental refactor plan
 
 **Status:** Active engineering guidance  
-**Last reviewed:** 2026-11-04  
+**Last reviewed:** 2026-12-24  
 **Product direction:** [JinoX AI data operations model](../product/operating-model.md)
 
 This document describes how to evolve the existing modular monolith toward the target data-operations workflow. It is not a separate roadmap; milestones live in [planning.md](../../planning.md), and tasks in [tasks.md](../../tasks.md).
@@ -15,6 +15,8 @@ This document describes how to evolve the existing modular monolith toward the t
 - API handlers and validation logic should move toward explicit domain boundaries.
 - A complete curation queue, workforce task orchestration, independent QA/adjudication, dataset delivery, and model-training pipeline remain unfinished.
 - A committed migration is not evidence that a remote Supabase project has applied it.
+- The current migration inventory identifies unresolved legacy-table dependencies in migrations 3–4; clean replay remains on hold pending a reviewed versioned baseline decision. See [migration inventory and baseline reconciliation](../database/migration-inventory-and-baseline-reconciliation.md).
+- PRs #124–#128 and #133–#136 are merged; main-branch dependency audit, lint, type check, and build were green at the latest verified commit before the active Supabase SDK update.
 
 ## Target domain sequence
 
