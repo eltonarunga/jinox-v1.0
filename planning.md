@@ -1,7 +1,7 @@
 # JinoX AI — Product and engineering roadmap
 
 **Status:** Active working roadmap  
-**Last reviewed:** 2026-11-04  
+**Last reviewed:** 2026-12-24  
 **Product stage:** Early-stage AI data operations prototype
 
 ## 1. Product direction
@@ -78,13 +78,14 @@ The current training page is preparation-only. The target model-development work
 **Evidence:** PRs #39, #40, #41, and #42 merged.
 
 ### M1 — Secure platform and collection foundation
-**Status: In progress / next priority**
+**Status: In progress — dependency and source-level RLS hardening merged; remote staging verification remains outstanding**
 
 **Objective:** Make project onboarding, access, and data collection safe and dependable.
 
 Scope:
-- Resolve dependency security and lockfile consistency.
-- Verify authentication, project membership, RLS, storage policies, and environment configuration.
+- Maintain dependency security and lockfile consistency (current npm audit: zero findings; pull requests are gated for critical/high findings).
+- Verify authentication, project membership, RLS, storage policies, and environment configuration. Source review found and removed stale permissive membership policies; remote role-based verification is still pending.
+- Keep ordered migrations self-contained; the deprecated prototype `supabase/schema.sql` must not be used as a bootstrap.
 - Implement robust server-side file validation, quarantine, and de-identification strategy.
 - Define collection metadata, source provenance, modality schemas, and intake error handling.
 - Add collection progress and curator remediation states.
@@ -92,7 +93,8 @@ Scope:
 
 Exit criteria:
 - Clean install, tests, type check, lint, and production build pass in CI.
-- Cross-project and cross-user access tests pass in a dedicated staging environment.
+- Cross-project and cross-user access tests pass in a dedicated staging environment, including owner, principal-investigator, researcher, reviewer, viewer, administrator, and unrelated identities.
+- A clean migration replay succeeds from an empty staging database, and the applied remote migration inventory is recorded.
 - File validation is server-side and limitations are explicit.
 - Collection records preserve source provenance and governance evidence.
 - No real-data project proceeds without documented approvals and operational controls.
