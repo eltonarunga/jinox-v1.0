@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 
@@ -47,6 +47,7 @@ export function SiteNavigation() {
   const [user, setUser] = useState<User | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [signingOut, setSigningOut] = useState(false);
   const [authError, setAuthError] = useState("");
   const supabase = getSupabaseBrowserClient();
@@ -80,6 +81,19 @@ export function SiteNavigation() {
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+
+    function handleMenuKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setMenuOpen(false);
+      menuButtonRef.current?.focus();
+    }
+
+    window.addEventListener("keydown", handleMenuKeyDown);
+    return () => window.removeEventListener("keydown", handleMenuKeyDown);
+  }, [menuOpen]);
 
   async function signOut() {
     if (!supabase) {
@@ -177,6 +191,7 @@ export function SiteNavigation() {
             <span className="text-sm font-semibold tracking-tight text-neutral-950">JinoX AI</span>
           </Link>
           <button
+            ref={menuButtonRef}
             type="button"
             onClick={() => setMenuOpen((open) => !open)}
             aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
@@ -188,12 +203,14 @@ export function SiteNavigation() {
             <span aria-hidden="true">{menuOpen ? "×" : "☰"}</span>
           </button>
         </div>
-        {menuOpen && (
-          <div id="mobile-navigation" className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-neutral-100 py-4">
-            {navigationLinks}
-            <div className="mt-5">{accountActions}</div>
-          </div>
-        )}
+        <div
+          id="mobile-navigation"
+          hidden={!menuOpen}
+          className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-neutral-100 py-4"
+        >
+          {navigationLinks}
+          <div className="mt-5">{accountActions}</div>
+        </div>
       </header>
     </>
   );
