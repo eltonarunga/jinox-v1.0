@@ -224,8 +224,8 @@ export default function AnnotatePage() {
           </Link>
         </header>
         <PrototypeDataNotice className="mt-5" />
-        {error && <div role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
-        {notice && <div role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</div>}
+        {error && <div role="alert" aria-live="assertive" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
+        {notice && <div role="status" aria-live="polite" className="jx-notice mb-4">{notice}</div>}
 
         <section aria-label="Annotation workflow summary" className="mb-5 mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {[
@@ -288,16 +288,16 @@ export default function AnnotatePage() {
                   <span className="mt-1 block text-xs text-neutral-500">{label(item.status)} · {assignee ? `Assigned: ${assignee.user_id.slice(0, 8)}…` : "Unassigned"}</span>
                 </button>;
               })}
-              {!items.length && <p className="rounded-lg bg-neutral-50 p-3 text-sm text-neutral-500">{canManage ? "Add an approved asset to create the first task." : "No tasks are currently assigned or available to your role."}</p>}
+              {!items.length && <div className="jx-empty px-3 py-6"><p className="text-sm font-semibold text-[#18212b]">No annotation tasks available</p><p className="mt-2 text-xs leading-5 text-neutral-600">{canManage ? "Add an approved asset to this dataset to create the first task." : "Tasks assigned to your account will appear here when available."}</p></div>}
             </div>
           </aside>
 
           <section className="jx-panel min-w-0 p-5 sm:p-6">
-            {!selectedItem || !selectedAsset ? <div className="flex min-h-64 flex-col items-center justify-center text-center"><p className="font-semibold">Select an authorized task</p><p className="mt-2 max-w-sm text-sm text-neutral-500">Source assets are visible only to their owner and authorized project collaborators.</p></div> : (
+            {!selectedItem || !selectedAsset ? <div className="jx-empty flex min-h-64 flex-col items-center justify-center"><p className="font-semibold text-[#18212b]">Select an authorized task</p><p className="mt-2 max-w-sm text-sm leading-6 text-neutral-500">Choose a task from the queue to inspect its private source asset and annotation history. Source assets are visible only to their owner and authorized project collaborators.</p></div> : (
               <div className="space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div><p className="text-xs uppercase tracking-wider text-neutral-500">Source asset</p><h2 className="mt-1 break-words text-lg font-semibold">{selectedAsset.original_filename}</h2><p className="mt-1 text-sm text-neutral-500">{label(selectedAsset.modality)} · {label(selectedAsset.status)}</p></div>
-                  <span className="rounded-full bg-neutral-100 px-3 py-1 text-xs">{label(selectedItem.status)}</span>
+                  <span className="jx-status">{label(selectedItem.status)}</span>
                 </div>
 
                 {canManage && <div className="max-w-lg">
@@ -310,7 +310,7 @@ export default function AnnotatePage() {
                   {selectedItem.status !== "queued" && <p className="mt-1 text-xs text-neutral-500">Assignment is locked after work begins. A separately audited reassignment workflow is not yet available.</p>}
                 </div>}
 
-                {signedUrl ? <div className="relative mt-2 h-[min(65vh,680px)] min-h-[320px] overflow-hidden rounded-lg border border-[#dce3e8] bg-[#f4f7f8] p-2"><Image src={signedUrl} alt="Authorized private source asset preview" fill unoptimized sizes="(max-width: 1280px) 100vw, 60vw" className="object-contain" /></div> : <div className="flex min-h-48 items-center justify-center rounded-lg border border-dashed border-neutral-300 bg-neutral-50 p-6 text-center text-sm text-neutral-500">Preview is unavailable for this file type or your role cannot access its private object.</div>}
+                {signedUrl ? <div className="relative mt-2 h-[min(65vh,680px)] min-h-[320px] overflow-hidden rounded-lg border border-[#dce3e8] bg-[#f4f7f8] p-2"><Image src={signedUrl} alt="Authorized private source asset preview" fill unoptimized sizes="(max-width: 1280px) 100vw, 60vw" className="object-contain" /></div> : <div className="jx-empty flex min-h-48 items-center justify-center p-6 text-sm text-neutral-500">Preview is unavailable for this file type or your role cannot access its private object.</div>}
                 <p className="text-xs leading-5 text-[#71808a]">SOURCE EVIDENCE · Signed preview URLs expire after five minutes. The source file remains private.</p>
 
                 {canAnnotate ? <form className="space-y-4 border-t border-neutral-100 pt-5" onSubmit={(event) => { event.preventDefault(); void saveAnnotation(false); }}>
