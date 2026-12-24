@@ -86,8 +86,8 @@ export default function DatasetsPage() {
     finally { setSaving(false); }
   }
 
-  if (!authReady || loading) return <main className="min-h-screen text-sm text-neutral-500"><div className="jx-page">Loading dataset workspace…</div></div></main>;
-  if (!session) return <main className="min-h-screen"><div className="jx-page"><div className="jx-panel mx-auto max-w-2xl p-8"><h1 className="text-xl font-semibold">Sign in required</h1><p className="mt-2 text-sm text-neutral-600">Sign in to access governed dataset metadata.</p><Link className="jx-button-primary mt-5" href="/">Return to overview</Link></div></main>;
+  if (!authReady || loading) return <main className="min-h-screen text-sm text-neutral-500"><div className="jx-page">Loading dataset workspace…</div></main>;
+  if (!session) return <main className="min-h-screen"><div className="jx-page"><div className="jx-panel mx-auto max-w-2xl p-8"><h1 className="text-xl font-semibold">Sign in required</h1><p className="mt-2 text-sm text-neutral-600">Sign in to access governed dataset metadata.</p><Link className="jx-button-primary mt-5" href="/">Return to overview</Link></div></div></main>;
 
   return <main className="min-h-screen text-neutral-900"><div className="jx-page max-w-[1440px]">
     <header className="jx-page-header"><div><p className="jx-eyebrow">DATA OPERATIONS / CATALOGUE</p><h1 className="jx-heading">Dataset workspace</h1><p className="jx-subheading">Register and review dataset metadata. Source files must use a separately authorized private intake workflow.</p></div><Link href="/data" className="jx-button-secondary">Open data intake</Link></header>
