@@ -14,7 +14,7 @@
     "test:annotation-workflow": "node --experimental-strip-types --test tests/integration/annotation-workflow.test.mjs"
   },
   "dependencies": {
-    "@supabase/ssr": "^0.6.1",
+    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.1",
     "next": "15.5.29",
     "react": "^19.0.0",
