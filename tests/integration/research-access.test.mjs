@@ -50,6 +50,56 @@ baseTest("unrelated user cannot read project or dataset metadata", async () => {
   assert.equal(await visibleRow(env.JINOX_TEST_UNRELATED_TOKEN, "research_datasets", "id", env.JINOX_TEST_DATASET_ID), false);
 });
 
+
+const membershipAdminEnabled = baseEnabled && Boolean(env.JINOX_TEST_PRINCIPAL_INVESTIGATOR_TOKEN);
+test("principal investigators cannot promote themselves or manage project membership", {
+  skip: !membershipAdminEnabled ? "Set the staging-only principal-investigator token and base authorization fixtures." : false,
+}, async () => {
+  const principalInvestigator = clientFor(env.JINOX_TEST_PRINCIPAL_INVESTIGATOR_TOKEN);
+  const viewer = clientFor(env.JINOX_TEST_VIEWER_TOKEN);
+  const [{ data: piAuth, error: piAuthError }, { data: viewerAuth, error: viewerAuthError }] = await Promise.all([
+    principalInvestigator.auth.getUser(),
+    viewer.auth.getUser(),
+  ]);
+  assert.equal(piAuthError, null);
+  assert.equal(viewerAuthError, null);
+  assert.ok(piAuth.user?.id);
+  assert.ok(viewerAuth.user?.id);
+
+  const membershipQuery = () => principalInvestigator.from("research_project_members")
+    .select("role")
+    .eq("project_id", env.JINOX_TEST_PROJECT_ID)
+    .eq("user_id", piAuth.user.id)
+    .single();
+  const { data: membership, error: membershipError } = await membershipQuery();
+  assert.equal(membershipError, null);
+  assert.equal(membership.role, "principal_investigator");
+
+  const { error: promotionError } = await principalInvestigator.from("research_project_members")
+    .update({ role: "owner" })
+    .eq("project_id", env.JINOX_TEST_PROJECT_ID)
+    .eq("user_id", piAuth.user.id);
+  assert.ok(promotionError, "A principal investigator must not promote their own membership to owner");
+
+  const { data: afterPromotion, error: afterPromotionError } = await membershipQuery();
+  assert.equal(afterPromotionError, null);
+  assert.equal(afterPromotion.role, "principal_investigator");
+
+  const { error: addMemberError } = await principalInvestigator.from("research_project_members")
+    .insert({
+      project_id: env.JINOX_TEST_PROJECT_ID,
+      user_id: viewerAuth.user.id,
+      role: "reviewer",
+    });
+  assert.ok(addMemberError, "A principal investigator must not add project members");
+
+  const { error: removeMemberError } = await principalInvestigator.from("research_project_members")
+    .delete()
+    .eq("project_id", env.JINOX_TEST_PROJECT_ID)
+    .eq("user_id", viewerAuth.user.id);
+  assert.ok(removeMemberError, "A principal investigator must not remove project members");
+});
+
 const itemVars = ["JINOX_TEST_ASSIGNED_ITEM_ID"];
 const itemEnabled = baseEnabled && itemVars.every((key) => Boolean(env[key]));
 test("assignment access: assigned researcher, reviewer and manager can inspect the item, viewer cannot", {
@@ -431,6 +481,7 @@ test("curation is role-gated, eligibility-checked and append-only; release manif
 if (env.JINOX_REQUIRE_STAGING_TESTS === "1") {
   const strictRequired = [
     ...baseRequired,
+    "JINOX_TEST_PRINCIPAL_INVESTIGATOR_TOKEN",
     "JINOX_TEST_ASSIGNED_ITEM_ID",
     "JINOX_TEST_ASSIGNED_ASSET_ID",
     "JINOX_TEST_PENDING_ASSET_ID",
