@@ -158,11 +158,11 @@ export function SiteNavigation() {
       {!authReady ? (
         <p className="px-3 py-2 text-xs text-neutral-400">Checking account…</p>
       ) : user ? (
-        <button type="button" onClick={signOut} disabled={signingOut} className="flex min-h-10 w-full items-center rounded-lg px-3 text-xs font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950 disabled:opacity-60">
+        <button type="button" onClick={signOut} disabled={signingOut} className="flex min-h-10 w-full items-center rounded-lg px-3 text-xs font-medium text-[#52616c] transition hover:bg-[#f1f5f6] hover:text-[#18212b] disabled:opacity-60">
           {signingOut ? "Signing out…" : "Sign out"}
         </button>
       ) : (
-        <Link href={onLoginPage ? "/" : `/login?next=${encodeURIComponent(pathname || "/")}`} className="flex min-h-10 items-center justify-center rounded-lg bg-neutral-900 px-3 text-xs font-semibold text-white transition hover:bg-neutral-700">
+        <Link href={onLoginPage ? "/" : `/login?next=${encodeURIComponent(pathname || "/")}`} className="flex min-h-10 items-center justify-center rounded-lg bg-[#254c5b] px-3 text-xs font-semibold text-white transition hover:bg-[#183c49]">
           {onLoginPage ? "Back to overview" : "Sign in"}
         </Link>
       )}
@@ -184,11 +184,11 @@ export function SiteNavigation() {
         <div className="shrink-0 px-4 pb-5">{accountActions}</div>
       </aside>
 
-      <header className="sticky top-0 z-50 border-b border-neutral-200 bg-white/95 px-4 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-50 border-b border-[#dce3e8] bg-[#fbfcfc]/95 px-4 backdrop-blur lg:hidden">
         <div className="flex h-14 items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5" aria-label="JinoX AI overview">
-            <span className="grid size-8 place-items-center rounded-md bg-neutral-950 text-sm font-semibold text-white">J</span>
-            <span className="text-sm font-semibold tracking-tight text-neutral-950">JinoX AI</span>
+            <span className="grid size-8 place-items-center rounded-md bg-[#254c5b] text-sm font-semibold text-white">J</span>
+            <span className="text-sm font-semibold tracking-tight text-[#18212b]">JinoX AI</span>
           </Link>
           <button
             ref={menuButtonRef}
@@ -197,7 +197,7 @@ export function SiteNavigation() {
             aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-neutral-200 px-3 text-xs font-semibold text-neutral-700"
+            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#dce3e8] bg-white px-3 text-xs font-semibold text-[#344451] transition hover:border-[#b9c6ce] hover:bg-[#f7f9fa]"
           >
             <span>{menuOpen ? "Close" : "Menu"}</span>
             <span aria-hidden="true">{menuOpen ? "×" : "☰"}</span>
@@ -206,7 +206,7 @@ export function SiteNavigation() {
         <div
           id="mobile-navigation"
           hidden={!menuOpen}
-          className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-neutral-100 py-4"
+          className="max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-t border-[#e7ecef] py-4"
         >
           {navigationLinks}
           <div className="mt-5">{accountActions}</div>
