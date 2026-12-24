@@ -1,4 +1,7 @@
 -- JinoX AI research workspace: real, user-owned records with RLS.
+-- The preceding secure-research migration defines research_touch_updated_at();
+-- use that migration-owned helper so a clean migration replay does not depend on
+-- the deprecated, manually-applied supabase/schema.sql bootstrap.
 create extension if not exists "pgcrypto";
 
 create table if not exists public.research_projects (
@@ -76,13 +79,13 @@ create table if not exists public.research_audit_logs (
 create index if not exists idx_research_audit_project_created on public.research_audit_logs(project_id, created_at desc);
 
 drop trigger if exists set_research_projects_updated_at on public.research_projects;
-create trigger set_research_projects_updated_at before update on public.research_projects for each row execute function public.handle_updated_at();
+create trigger set_research_projects_updated_at before update on public.research_projects for each row execute function public.research_touch_updated_at();
 drop trigger if exists set_research_datasets_updated_at on public.research_datasets;
-create trigger set_research_datasets_updated_at before update on public.research_datasets for each row execute function public.handle_updated_at();
+create trigger set_research_datasets_updated_at before update on public.research_datasets for each row execute function public.research_touch_updated_at();
 drop trigger if exists set_research_experiments_updated_at on public.research_experiments;
-create trigger set_research_experiments_updated_at before update on public.research_experiments for each row execute function public.handle_updated_at();
+create trigger set_research_experiments_updated_at before update on public.research_experiments for each row execute function public.research_touch_updated_at();
 drop trigger if exists set_research_consents_updated_at on public.research_consents;
-create trigger set_research_consents_updated_at before update on public.research_consents for each row execute function public.handle_updated_at();
+create trigger set_research_consents_updated_at before update on public.research_consents for each row execute function public.research_touch_updated_at();
 
 alter table public.research_projects enable row level security;
 alter table public.research_datasets enable row level security;
