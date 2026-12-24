@@ -39,7 +39,7 @@ export default function Home() {
       <div className="jx-page">
         <header className="jx-page-header">
           <div className="max-w-3xl">
-            <p className="jx-eyebrow">JINOX AI / RESEARCH WORKSPACE</p>
+            <p className="jx-eyebrow">JINOX AI / DATA OPERATIONS</p>
             <h1 className="jx-heading">Oral and craniofacial data operations</h1>
             <p className="jx-subheading">A governed workspace for organizing research data, coordinating expert annotation and documenting quality decisions across the data lifecycle.</p>
           </div>
