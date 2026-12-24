@@ -1,7 +1,7 @@
 # JinoX AI — Product and UX specification
 
 **Status:** Active product design direction  
-**Last reviewed:** 2026-11-04  
+**Last reviewed:** 2026-12-24  
 **Source of truth:** [Product operating model](docs/product/operating-model.md)
 
 ## 1. Product north star
@@ -14,7 +14,7 @@ The primary product lifecycle is:
 
 JinoX's initial specialization is oral and craniofacial health in an East African research context. The analogy to Scale AI is about the business and operating model only; JinoX is not affiliated with Scale AI and does not claim equivalent scale or capabilities.
 
-The current repository is an early prototype. The design describes the target product and must not imply that every workflow is already implemented.
+The current repository is an early prototype. The overview and primary navigation should identify JinoX as a data operations product, with oral and craniofacial health as its initial specialization. The design describes the target product and must not imply that every workflow is already implemented.
 
 ## 2. Product promise
 
