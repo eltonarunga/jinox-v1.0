@@ -1,7 +1,7 @@
 # JinoX AI — Product and engineering backlog
 
 **Status:** Active backlog  
-**Last reviewed:** 2026-11-18  
+**Last reviewed:** 2026-12-24  
 **Prioritization:** P0 = security/release blocker; P1 = core data operations; P2 = model development and scale; P3 = gated research expansion
 
 This backlog is organized around JinoX's AI data operations business: collect, curate, annotate, quality-check, deliver datasets, then support model training and evaluation. See [the product operating model](docs/product/operating-model.md) and [roadmap](planning.md).
@@ -18,12 +18,12 @@ This backlog is organized around JinoX's AI data operations business: collect, c
 ## P0 — Security and platform foundation
 
 ### JX-001 — Dependency security remediation
-**Status:** In progress — partial remediation merged · **Milestone:** M1  
-The dependency baseline has been upgraded and the lockfile is reproducible. PR #58 moved the application to Next.js 15.5.29 and restored npm ci; PR #62 updated the TypeScript ESLint toolchain; PR #63 patched PostCSS, postcss-selector-parser, and source-map-js.
+**Status:** Complete for the current lockfile and audit policy · **Milestone:** M1  
+The dependency baseline remains reproducible through `npm ci`. PR #124 patched the critical `cross-spawn` and moderate `semver` transitive advisories without changing application dependency ranges. The post-merge npm audit reports zero critical, high, moderate, or low findings. PR #125 made the audit run on pull requests and fail closed when critical or high findings are present.
 
-The latest audit on 2026-11-17 reports 18 high-severity vulnerable package entries and no critical, moderate, or low entries. These are not 18 independent advisories: the audit dependency graph traces them through a shared transitive `picomatch` ReDoS advisory, GHSA-fc5q-39xc-vjpf (CVSS 7.5), affecting `picomatch` versions through 4.0.7. The vulnerable path reaches tooling packages including `tinyglobby`, `micromatch`, `fast-glob`, `anymatch`, `chokidar`, Tailwind CSS, and the TypeScript ESLint dependency chain. The affected package entries are in the development/tooling dependency graph; this audit alone does not establish exploitability in the deployed application. The current npm report offers major-version migration suggestions (notably Tailwind CSS 4) rather than a verified compatible `picomatch` patch. Do not force a major Tailwind/Next.js migration or override to an unverified fork merely to make npm audit green. Recheck the upstream advisory and package releases on each scheduled audit.
+The 2026-12-24 audit is a snapshot, not a guarantee of future safety or proof that every dependency is non-exploitable. Keep the scheduled audit enabled and review new findings through compatible, tested upgrades. Do not merge isolated major upgrades to ESLint, Next.js, or Tailwind CSS: Dependabot PRs #120, #130, #131, and #132 failed compatibility/build checks and were closed with the reasons recorded in their discussions. A future toolchain migration must coordinate peer dependencies, CLI/configuration changes, CSS migration, and runtime validation.
 
-**Acceptance:** No unresolved critical/high production advisory without accepted-risk mitigation; clean build and all checks pass; upgrade notes documented; no blind force-upgrade. Remaining tooling advisory is explicitly tracked, reviewed, and rechecked until an upstream patch is available.
+**Acceptance:** Current audit reports zero findings; PRs are audited; critical/high findings fail the audit job; clean install, tests, type check, lint, and build pass; no blind force-upgrade.
 
 ### JX-002 — Environment configuration and startup validation
 **Status:** In progress / verify after PR #42 · **Milestone:** M1  
@@ -35,13 +35,13 @@ Reconcile environment template, Supabase clients, middleware, and startup behavi
 **Status:** Complete · **Milestone:** M1  
 CI installs from the committed lockfile using `npm ci`. The lockfile was regenerated through npm in GitHub Actions and committed with the dependency updates.
 
-**Verification:** PR #58 and subsequent CI runs on PRs #62–#64 passed dependency installation, unit tests, type checking, lint, and application build. Staging authorization integration coverage remains separately unverified where required credentials/fixtures are unavailable.
+**Verification:** PRs #58, #62–#64, and #124–#128 passed the applicable CI checks. The strict staging workflow is manual and has not been run in this refactor; ordinary CI may skip remote authorization assertions when staging fixtures are unavailable.
 
 **Acceptance:** Clean install succeeds from lockfile; CI and contributor Node/npm versions align; dependency changes update lockfile in the same PR.
 
 ### JX-004 — Staging authentication, RLS, and storage verification
-**Status:** Pending · **Milestone:** M1  
-Apply migrations in order and test project, dataset, case, annotation, and storage access with separate synthetic identities.
+**Status:** In progress — source-level hardening merged; remote staging verification pending · **Milestone:** M1  
+PR #127 removed the legacy schema bootstrap dependency from the research-workspace migration and deprecated the stale prototype `schema.sql`. PR #128 removed permissive legacy membership RLS policies that had remained OR-combined with later owner-only policies, and added a principal-investigator regression test. The strict staging workflow now requires the annotation workflow fixtures and PI identity. Apply migrations in order in a disposable/staging Supabase project and test project, dataset, case, annotation, and storage access with separate synthetic identities. No remote Supabase database was inspected or modified during this refactor.
 
 **Acceptance:** Cross-user/project access is denied; role scenarios are verified; signed URL expiry and storage paths are tested; applied migration inventory is recorded.
 
@@ -185,6 +185,12 @@ Research additional scientific capabilities only under separate approved protoco
 - [x] Updated the TypeScript ESLint dependency chain — [PR #62](https://github.com/eltonarunga/jinox-v1.0/pull/62).
 - [x] Patched PostCSS, postcss-selector-parser, and source-map-js dependencies without a Tailwind/Next.js major migration — [PR #63](https://github.com/eltonarunga/jinox-v1.0/pull/63).
 - [x] Documented the controlled dataset export architecture, explicitly distinguishing metadata releases from actual export packages — [PR #69](https://github.com/eltonarunga/jinox-v1.0/pull/69).
+
+- [x] Patched vulnerable transitive tooling dependencies and restored a zero-finding npm audit — [PR #124](https://github.com/eltonarunga/jinox-v1.0/pull/124).
+- [x] Enforced pull-request dependency auditing with a critical/high severity gate — [PR #125](https://github.com/eltonarunga/jinox-v1.0/pull/125).
+- [x] Made the research-workspace migration use the helper from its preceding migration, deprecated the stale prototype schema bootstrap, and documented the Supabase migration source of truth — [PR #127](https://github.com/eltonarunga/jinox-v1.0/pull/127).
+- [x] Required annotation revision/reassignment/release fixtures in strict staging validation — [PR #126](https://github.com/eltonarunga/jinox-v1.0/pull/126).
+- [x] Removed permissive legacy project-membership RLS policies and added principal-investigator membership-boundary regression coverage — [PR #128](https://github.com/eltonarunga/jinox-v1.0/pull/128).
 
 ## Backlog maintenance
 
