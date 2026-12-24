@@ -5,6 +5,9 @@ on:
     branches:
       - main
       - security/dependency-audit
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
   schedule:
     - cron: "17 5 * * 1"
@@ -60,6 +63,22 @@ jobs:
           fs.writeFileSync("npm-audit-summary.md", summary);
           fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary + "\n");
           console.log(counts);
+          NODE
+
+      - name: Fail on critical or high vulnerabilities
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+          const report = JSON.parse(fs.readFileSync("npm-audit.json", "utf8"));
+          const counts = report.metadata?.vulnerabilities ?? {};
+          const critical = counts.critical ?? 0;
+          const high = counts.high ?? 0;
+          if (critical + high > 0) {
+            console.error(`Dependency audit blocked: ${critical} critical and ${high} high vulnerabilities.`);
+            process.exit(1);
+          }
+          console.log("Dependency audit passed: no critical or high vulnerabilities.");
           NODE
 
       - name: Upload audit report
