@@ -294,14 +294,14 @@ export default function DataIntakePage() {
   const currentUploadType = uploadTypes[modality];
 
   return (
-    <main className="min-h-screen bg-white text-neutral-950">
+    <main className="min-h-screen text-neutral-950">
 
-      <div className="mx-auto max-w-[1440px] px-4 py-7 sm:px-8 sm:py-10">
-        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-5">
+      <div className="jx-page max-w-[1440px]">
+        <header className="jx-page-header">
           <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[.16em] text-neutral-500">Data operations / intake</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight">Multimodal data intake</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-600">Create a pseudonymous case, upload source files to private storage, and record structured clinical observations.</p>
+            <p className="jx-eyebrow">DATA OPERATIONS / INTAKE</p>
+            <h1 className="jx-heading">Multimodal data intake</h1>
+            <p className="jx-subheading">Create a pseudonymous case, upload source files to private storage, and record structured clinical observations.</p>
           </div>
           <Link href="/datasets" className={secondary}>Dataset workspace</Link>
         </header>
@@ -309,11 +309,11 @@ export default function DataIntakePage() {
         <PrototypeDataNotice className="mt-5" />
         <p className="mt-2 text-xs leading-5 text-neutral-500">New uploads remain private and pending review. This intake does not perform diagnosis, server-side content inspection, malware scanning, image/DICOM pixel de-identification, or model inference; a pending status does not certify file contents or suitability.</p>
         {error && <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
-        {notice && <div role="status" className="mt-4 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{notice}</div>}
+        {notice && <div role="status" className="jx-notice mt-4">{notice}</div>}
 
-        <nav aria-label="Data intake steps" className="mt-6 rounded-xl border border-neutral-200 bg-white p-3 shadow-sm sm:p-4">
+        <nav aria-label="Data intake steps" className="jx-panel mt-6 p-3 sm:p-4">
           <ol className="grid gap-2 sm:grid-cols-3">
-            <li><a href="#create-case" className="flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-neutral-800 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"><span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-xs font-semibold text-white">1</span><span>Create a case</span></a></li>
+            <li><a href="#create-case" className="flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-neutral-800 transition hover:bg-[#f6f9fa] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#527887]"><span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#254c5b] text-xs font-semibold text-white">1</span><span>Create a case</span></a></li>
             <li><a href="#upload-files" className="flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-neutral-800 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"><span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-neutral-300 bg-white text-xs font-semibold">2</span><span>Upload source files</span></a></li>
             <li><a href="#record-observation" className="flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm font-medium text-neutral-800 hover:bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"><span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-neutral-300 bg-white text-xs font-semibold">3</span><span>Record observations</span></a></li>
           </ol>
