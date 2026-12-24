@@ -99,7 +99,7 @@ Start with the [documentation index](docs/README.md) or the [JinoX wiki-style gu
 
 ## Local development
 
-**Requirements:** Node.js 20 or later and npm. Use the Node version configured by CI where possible.
+**Requirements:** Node.js 22 or later and npm. The supported runtime baseline is Node.js 22, matching CI and the Supabase JavaScript client runtime requirement.
 
 ```bash
 git clone https://github.com/eltonarunga/jinox-v1.0.git
