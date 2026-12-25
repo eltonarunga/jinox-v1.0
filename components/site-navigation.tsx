@@ -120,7 +120,7 @@ export function SiteNavigation() {
     <nav aria-label="Primary navigation" className="space-y-7">
       {sections.map((section) => (
         <section key={section.label} aria-label={section.label.toLowerCase().replaceAll("&", "and")}>
-          <p className="mb-2 px-3 text-[10px] font-semibold tracking-[.16em] text-[#82909a]">{section.label}</p>
+          <p className="mb-2 px-3 font-mono text-[9px] font-medium tracking-[.16em] text-[#666666]">{section.label}</p>
           <ul className="space-y-1">
             {section.items.map((item) => {
               const active = isActive(pathname, item.href);
@@ -129,9 +129,9 @@ export function SiteNavigation() {
                   <Link
                     href={item.href}
                     aria-current={active ? "page" : undefined}
-                    className={`group flex min-h-10 items-center gap-3 rounded-lg px-3 text-[13px] font-medium transition-colors ${active ? "bg-[#254c5b] text-white shadow-sm" : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"}`}
+                    className={`group flex min-h-10 items-center gap-3 rounded-[3px] px-3 text-[13px] font-medium transition-colors ${active ? "bg-[#111111] text-white shadow-sm" : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"}`}
                   >
-                    <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded text-[10px] font-bold ${active ? "bg-white/15 text-white" : "bg-[#edf2f4] text-[#60727e] group-hover:bg-white"}`}>{item.mark}</span>
+                    <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded text-[10px] font-bold ${active ? "bg-white/15 text-white" : "bg-[#eeeeee] text-[#555555] group-hover:bg-white"}`}>{item.mark}</span>
                     <span>{item.label}</span>
                     {active && <span className="ml-auto size-1.5 rounded-full bg-white" aria-hidden="true" />}
                   </Link>
@@ -147,7 +147,7 @@ export function SiteNavigation() {
   const accountActions = (
     <div className="border-t border-[#e1e7eb] pt-4">
       {user && (
-        <Link href="/profile" className="mb-2 flex min-w-0 items-center gap-3 rounded-lg px-3 py-2 hover:bg-neutral-100">
+        <Link href="/profile" className="mb-2 flex min-w-0 items-center gap-3 rounded-[3px] px-3 py-2 hover:bg-neutral-100">
           <span className="grid size-8 shrink-0 place-items-center rounded-full bg-neutral-200 text-xs font-semibold text-neutral-700">{(user.email?.[0] ?? "U").toUpperCase()}</span>
           <span className="min-w-0">
             <span className="block text-xs font-semibold text-neutral-800">Your account</span>
@@ -158,11 +158,11 @@ export function SiteNavigation() {
       {!authReady ? (
         <p className="px-3 py-2 text-xs text-neutral-400">Checking account…</p>
       ) : user ? (
-        <button type="button" onClick={signOut} disabled={signingOut} className="flex min-h-10 w-full items-center rounded-lg px-3 text-xs font-medium text-[#52616c] transition hover:bg-[#f1f5f6] hover:text-[#18212b] disabled:opacity-60">
+        <button type="button" onClick={signOut} disabled={signingOut} className="flex min-h-10 w-full items-center rounded-[3px] px-3 text-xs font-medium text-[#52616c] transition hover:bg-[#f1f5f6] hover:text-[#18212b] disabled:opacity-60">
           {signingOut ? "Signing out…" : "Sign out"}
         </button>
       ) : (
-        <Link href={onLoginPage ? "/" : `/login?next=${encodeURIComponent(pathname || "/")}`} className="flex min-h-10 items-center justify-center rounded-lg bg-[#254c5b] px-3 text-xs font-semibold text-white transition hover:bg-[#183c49]">
+        <Link href={onLoginPage ? "/" : `/login?next=${encodeURIComponent(pathname || "/")}`} className="flex min-h-10 items-center justify-center rounded-[3px] bg-[#111111] px-3 text-xs font-semibold text-white transition hover:bg-[#333333]">
           {onLoginPage ? "Back to overview" : "Sign in"}
         </Link>
       )}
@@ -174,7 +174,7 @@ export function SiteNavigation() {
     <>
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[260px] flex-col border-r border-[#dce3e8] bg-[#fbfcfc] lg:flex">
         <Link href="/" className="flex h-[78px] shrink-0 items-center gap-3 border-b border-[#e7ecef] px-6" aria-label="JinoX AI overview">
-          <span className="grid size-9 place-items-center rounded-lg bg-[#254c5b] text-lg font-semibold tracking-tight text-white">J</span>
+          <span className="grid size-9 place-items-center rounded-[3px] bg-[#111111] text-lg font-semibold tracking-tight text-white">J</span>
           <span>
             <span className="block text-[15px] font-semibold tracking-tight text-[#18212b]">JinoX AI</span>
             <span className="mt-0.5 block text-[9px] font-semibold uppercase tracking-[.18em] text-[#82909a]">Data operations</span>
@@ -187,7 +187,7 @@ export function SiteNavigation() {
       <header className="sticky top-0 z-50 border-b border-[#dce3e8] bg-[#fbfcfc]/95 px-4 backdrop-blur lg:hidden">
         <div className="flex h-14 items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5" aria-label="JinoX AI overview">
-            <span className="grid size-8 place-items-center rounded-md bg-[#254c5b] text-sm font-semibold text-white">J</span>
+            <span className="grid size-8 place-items-center rounded-md bg-[#111111] text-sm font-semibold text-white">J</span>
             <span className="text-sm font-semibold tracking-tight text-[#18212b]">JinoX AI</span>
           </Link>
           <button
@@ -197,7 +197,7 @@ export function SiteNavigation() {
             aria-label={menuOpen ? "Close navigation menu" : "Open navigation menu"}
             aria-expanded={menuOpen}
             aria-controls="mobile-navigation"
-            className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-[#dce3e8] bg-white px-3 text-xs font-semibold text-[#344451] transition hover:border-[#b9c6ce] hover:bg-[#f7f9fa]"
+            className="inline-flex min-h-10 items-center gap-2 rounded-[3px] border border-[#dce3e8] bg-white px-3 text-xs font-semibold text-[#344451] transition hover:border-[#b9c6ce] hover:bg-[#f7f9fa]"
           >
             <span>{menuOpen ? "Close" : "Menu"}</span>
             <span aria-hidden="true">{menuOpen ? "×" : "☰"}</span>
