@@ -12,7 +12,7 @@ JinoX is an evolving AI data operations prototype. The primary product direction
 | Annotation | Records and revision foundations exist; full task/workforce orchestration is incomplete |
 | Quality assurance | Some review/access foundations exist; independent QA and adjudication operations remain incomplete |
 | Dataset release | Immutable metadata eligibility manifests and checksums exist; full reproducible file/label delivery remains incomplete |
-| Model development | Preparation UI only; no complete training execution, model registry, or validated serving pipeline |
+| Model development | Preparation UI only; no complete training execution, model registry, or validated serving pipeline. Evaluation protocol is documented; implementation remains gated |
 | Clinical AI | Not a validated clinical decision-support system |
 | Genomics, digital twins, climate-health | Research directions, not implemented product capabilities |
 
@@ -32,7 +32,7 @@ Implement independent review, sampling, disagreement and adjudication, defined q
 
 ### M4 — Model training and evaluation
 
-Build reproducible splits, leakage controls, training orchestration, experiment tracking, evaluation, and model artifact governance on top of approved dataset releases.
+Use the [research dataset and model-evaluation protocol](../architecture/research-dataset-evaluation.md) to define task/reference standards, immutable release lineage, patient-level leakage controls, subgroup metrics, and governance. Implement reproducible splits, training orchestration, experiment tracking, evaluation, and model artifact governance only on top of approved dataset releases.
 
 ### M5 — Scale operations and domain expansion
 
