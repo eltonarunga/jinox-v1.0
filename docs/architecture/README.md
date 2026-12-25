@@ -144,3 +144,8 @@ See [planning.md](../../planning.md) and [tasks.md](../../tasks.md).
 ## 10. Change control
 
 Update this guide when changes affect domain boundaries, data lifecycle, authorization, storage, model-development topology, or operational responsibilities. Significant decisions should record context, alternatives, consequences, and migration plans in an ADR or PR description.
+
+
+## 10. MedGemma integration
+
+JinoX includes a disabled-by-default, server-side MedGemma provider foundation. It is an integration seam for an operator-managed inference gateway, not a deployed model service or clinical prediction feature. See the [MedGemma integration specification](medgemma-integration.md) for model selection, configuration, security boundaries, and dental-specific evaluation gates.
