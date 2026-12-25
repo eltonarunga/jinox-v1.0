@@ -25,8 +25,8 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-[#f7f7f6] text-neutral-900 antialiased">
-        <a href="#main-content" className="sr-only z-[100] rounded-md bg-white px-4 py-3 text-sm font-semibold text-[#254c5b] focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to main content</a>
+      <head>\n        <link rel="preconnect" href="https://fonts.googleapis.com" />\n        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />\n        <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;700&family=Syne:wght@500;600;700;800&display=swap" rel="stylesheet" />\n      </head>\n      <body className="min-h-screen bg-[#f7f7f7] text-neutral-900 antialiased">
+        <a href="#main-content" className="sr-only z-[100] rounded-md bg-white px-4 py-3 text-sm font-semibold text-[#111111] focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to main content</a>
         <SiteNavigation />
         <div id="main-content" tabIndex={-1} className="app-content flex min-h-screen min-w-0 flex-col">
           <div className="flex-1">{children}</div>
