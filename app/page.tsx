@@ -20,12 +20,12 @@ const researchTools = [
 ];
 
 const lifecycle = [
-  { step: "01", title: "Collect", detail: "Synthetic test records and files only", state: "Synthetic only", href: "/data" },
-  { step: "02", title: "Curate", detail: "Dataset metadata and item foundations", state: "Foundations", href: "/datasets" },
-  { step: "03", title: "Annotate", detail: "Annotation records; task orchestration is incomplete", state: "Foundations", href: "/annotate" },
-  { step: "04", title: "Review", detail: "Review decisions; independent QA operations are incomplete", state: "Foundations", href: "/quality" },
-  { step: "05", title: "Deliver", detail: "Controlled dataset packaging and exports", state: "In development", href: "/datasets" },
-  { step: "06", title: "Develop", detail: "Model preparation only; no training execution", state: "Preparation only", href: "/training" },
+  { step: "01", title: "Collect", detail: "Synthetic test records and files only", state: "Synthetic only", href: "/data", action: "Open intake" },
+  { step: "02", title: "Curate", detail: "Dataset metadata and item foundations", state: "Foundations", href: "/datasets", action: "Open datasets" },
+  { step: "03", title: "Annotate", detail: "Annotation records; task orchestration is incomplete", state: "Foundations", href: "/annotate", action: "Open tasks" },
+  { step: "04", title: "Review", detail: "Review decisions; independent QA operations are incomplete", state: "Foundations", href: "/quality", action: "Open QA" },
+  { step: "05", title: "Deliver", detail: "Controlled dataset packaging and exports", state: "In development", href: "/datasets", action: "View datasets" },
+  { step: "06", title: "Develop", detail: "Model preparation only; no training execution", state: "Preparation only", href: "/training", action: "Open preparation" },
 ];
 
 function Status({ value }: { value: string }) {
@@ -90,7 +90,7 @@ export default function Home() {
           <div className="mt-4 overflow-hidden rounded-xl border border-[#dce3e8] bg-white">
             {lifecycle.map((item, index) => <div key={item.step} className={`flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:gap-5 sm:px-5 ${index > 0 ? "border-t border-[#edf1f3]" : ""}`}>
               <span className="font-mono text-[10px] tracking-wider text-[#91a0a9]">{item.step}</span><div className="min-w-0 flex-1"><p className="text-sm font-semibold text-[#18212b]">{item.title}</p><p className="mt-0.5 text-xs text-[#71808a]">{item.detail}</p></div><Status value={item.state} />
-              <Link href={item.href} className="inline-flex min-h-9 items-center text-xs font-semibold text-[#315f70] hover:text-[#183c49]">{item.state === "Available" ? "Open workspace" : "View status"} <span className="ml-2" aria-hidden="true">↗</span></Link>
+              <Link href={item.href} className="inline-flex min-h-9 items-center text-xs font-semibold text-[#315f70] hover:text-[#183c49]">{item.action} <span className="ml-2" aria-hidden="true">↗</span></Link>
             </div>)}
           </div>
         </section>
