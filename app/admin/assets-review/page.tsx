@@ -150,66 +150,66 @@ export default function AssetReviewPage() {
   const visibleAssets = filter === "all" ? assets : assets.filter((asset) => asset.modality === filter);
 
   if (loading) {
-    return <main className="grid min-h-[60vh] place-items-center text-sm text-slate-500">Loading asset review queue…</main>;
+    return <main className="jx-page grid min-h-[60vh] place-items-center text-sm text-slate-500">Loading asset review queue…</main>;
   }
 
   if (role !== "admin" && !error) {
-    return <main className="mx-auto max-w-3xl px-4 py-12">
-      <h1 className="text-2xl font-semibold">Administrator access required</h1>
-      <p className="mt-3 text-sm leading-6 text-slate-600">Asset review is restricted to global administrators. Project annotation reviewer access does not grant permission to approve uploaded assets.</p>
-      <Link href="/admin" className="mt-5 inline-flex border border-slate-300 px-4 py-2 text-sm font-medium">Back to administration</Link>
+    return <main className="jx-page max-w-3xl">
+      <p className="jx-eyebrow">Collection governance</p><h1 className="jx-heading">Administrator access required</h1>
+      <p className="jx-subheading">Asset review is restricted to global administrators. Project annotation reviewer access does not grant permission to approve uploaded assets.</p>
+      <Link href="/admin" className="jx-button-secondary mt-5">Back to administration</Link>
     </main>;
   }
 
   return (
-    <main className="min-h-screen bg-[#f7f7f7] px-4 py-8 text-slate-900 sm:px-8">
-      <div className="mx-auto max-w-6xl">
-        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-6">
+    <main className="min-h-screen text-[#18212b]"><div className="jx-page max-w-6xl">
+
+        <header className="jx-page-header">
           <div>
             <Link href="/admin" className="text-sm font-semibold text-slate-700 hover:text-black">← Administration</Link>
-            <p className="mt-3 text-xs font-semibold uppercase tracking-[.16em] text-slate-500">Collection governance</p>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight">Asset review queue</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Review pending uploads before they can be added to annotation datasets. Every decision is recorded in an append-only audit history.</p>
+            <p className="jx-eyebrow mt-3">Collection governance</p>
+            <h1 className="jx-heading mt-2">Asset review queue</h1>
+            <p className="jx-subheading mt-2 max-w-2xl">Review pending uploads before they can be added to annotation datasets. Every decision is recorded in an append-only audit history.</p>
           </div>
-          <button type="button" onClick={() => void load()} className="border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold hover:bg-slate-50">Refresh queue</button>
+          <button type="button" onClick={() => void load()} className="jx-button-secondary">Refresh queue</button>
         </header>
 
-        <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+        <div className="jx-notice mt-5 border-amber-200 bg-amber-50 text-amber-950" role="note">
           This queue does not perform malware scanning, binary content verification, archive inspection, DICOM tag de-identification or image-pixel redaction. A human approval decision is not a substitute for those controls. Do not approve files until the project’s data-governance requirements have been met.
         </div>
-        {error && <p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">{error}</p>}
-        {notice && <p role="status" className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">{notice}</p>}
+        {error && <p role="alert" className="jx-notice mt-4 border-red-200 bg-red-50 text-red-800">{error}</p>}
+        {notice && <p role="status" className="jx-notice mt-4 border-emerald-200 bg-emerald-50 text-emerald-900">{notice}</p>}
 
         <section className="mt-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div><h2 className="text-lg font-semibold">Pending uploads</h2><p className="mt-1 text-sm text-slate-500">{assets.length} pending item(s) · showing up to 100</p></div>
+            <div><p className="jx-eyebrow">Collection intake</p><h2 className="jx-panel-heading mt-1">Pending uploads</h2><p className="mt-1 text-sm text-slate-500">{assets.length} pending item(s) · showing up to 100</p></div>
             <label className="text-sm font-medium">Modality
-              <select value={filter} onChange={(event) => setFilter(event.target.value)} className="ml-2 border border-slate-300 bg-white px-3 py-2">
+              <select value={filter} onChange={(event) => setFilter(event.target.value)} className="jx-field ml-2 mt-2 min-h-10 max-w-56 py-2">
                 <option value="all">All modalities</option>
                 {modalities.map((modality) => <option key={modality} value={modality}>{label(modality)}</option>)}
               </select>
             </label>
           </div>
           {visibleAssets.length === 0 ? (
-            <div className="mt-4 border border-slate-200 bg-white p-8 text-center">
+            <div className="jx-empty mt-4">
               <h3 className="font-semibold">No pending uploads</h3>
               <p className="mt-2 text-sm text-slate-500">New uploads that pass intake registration will appear here.</p>
             </div>
           ) : (
             <div className="mt-4 space-y-4">
               {visibleAssets.map((asset) => (
-                <article key={asset.id} className="border border-slate-200 bg-white p-5">
+                <article key={asset.id} className="jx-panel p-5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h3 className="break-all font-semibold">{asset.original_filename}</h3>
                       <p className="mt-1 text-sm text-slate-500">{label(asset.modality)} · {asset.content_type} · {humanSize(asset.byte_size)}</p>
                       <p className="mt-1 break-all text-xs text-slate-400">Asset {asset.id} · Case {asset.case_id} · Uploaded {new Date(asset.uploaded_at).toLocaleString()}</p>
                     </div>
-                    <span className="border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900">Pending review</span>
+                    <span className="jx-status">Pending review</span>
                   </div>
 
                   <div className="mt-4 flex flex-wrap items-center gap-3">
-                    <button type="button" onClick={() => void createPreview(asset)} className="border border-slate-300 px-3 py-2 text-sm font-medium hover:bg-slate-50">Generate 5-minute file link</button>
+                    <button type="button" onClick={() => void createPreview(asset)} className="jx-button-secondary">Generate 5-minute file link</button>
                     {previewUrls[asset.id] && <a href={previewUrls[asset.id]} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold underline">Open private file</a>}
                     <span className="text-xs text-slate-500">Uploader: {asset.owner_id}</span>
                     {asset.owner_id === actorId && <span className="text-xs font-medium text-amber-800">You uploaded this item; another administrator must review it.</span>}
@@ -217,12 +217,12 @@ export default function AssetReviewPage() {
 
                   <label className="mt-4 block text-sm font-medium">Review rationale
                     <span className="mt-1 block text-xs font-normal text-slate-500">Record an operational reason only. Do not include patient names, identifiers or other sensitive clinical details.</span>
-                    <textarea value={reasons[asset.id] ?? ""} onChange={(event) => setReasons((current) => ({ ...current, [asset.id]: event.target.value }))} maxLength={2000} rows={2} className="mt-2 w-full border border-slate-300 bg-white p-3 text-sm" placeholder="Required for rejection or quarantine; optional for approval." />
+                    <textarea value={reasons[asset.id] ?? ""} onChange={(event) => setReasons((current) => ({ ...current, [asset.id]: event.target.value }))} maxLength={2000} rows={2} className="jx-field mt-2 w-full py-3" placeholder="Required for rejection or quarantine; optional for approval." />
                   </label>
                   <div className="mt-3 flex flex-wrap gap-2">
-                    <button type="button" disabled={busyId === asset.id || asset.owner_id === actorId} onClick={() => void submitDecision(asset, "approve")} className="bg-black px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">Approve</button>
-                    <button type="button" disabled={busyId === asset.id || asset.owner_id === actorId} onClick={() => void submitDecision(asset, "reject")} className="border border-slate-300 px-4 py-2 text-sm font-semibold disabled:opacity-50">Reject</button>
-                    <button type="button" disabled={busyId === asset.id || asset.owner_id === actorId} onClick={() => void submitDecision(asset, "quarantine")} className="border border-amber-400 px-4 py-2 text-sm font-semibold text-amber-900 disabled:opacity-50">Quarantine</button>
+                    <button type="button" disabled={busyId === asset.id || asset.owner_id === actorId} onClick={() => void submitDecision(asset, "approve")} className="jx-button-primary disabled:cursor-not-allowed disabled:opacity-50">Approve</button>
+                    <button type="button" disabled={busyId === asset.id || asset.owner_id === actorId} onClick={() => void submitDecision(asset, "reject")} className="jx-button-secondary disabled:cursor-not-allowed disabled:opacity-50">Reject</button>
+                    <button type="button" disabled={busyId === asset.id || asset.owner_id === actorId} onClick={() => void submitDecision(asset, "quarantine")} className="jx-button-secondary border-amber-400 text-amber-900 disabled:cursor-not-allowed disabled:opacity-50">Quarantine</button>
                     {busyId === asset.id && <span role="status" className="self-center text-xs text-slate-500">Recording decision…</span>}
                   </div>
                 </article>
@@ -231,9 +231,9 @@ export default function AssetReviewPage() {
           )}
         </section>
 
-        <section className="mt-10 border border-slate-200 bg-white">
+        <section className="jx-panel mt-10 overflow-hidden">
           <div className="border-b border-slate-100 px-5 py-4">
-            <h2 className="font-semibold">Recent review history</h2>
+            <p className="jx-eyebrow">Audit trail</p><h2 className="jx-panel-heading mt-1">Recent review history</h2>
             <p className="mt-1 text-sm text-slate-500">Latest 25 decisions; records cannot be edited or deleted through the application.</p>
           </div>
           {reviews.length ? <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-sm">
@@ -245,9 +245,9 @@ export default function AssetReviewPage() {
               <td className="max-w-sm whitespace-pre-wrap px-5 py-4 text-slate-600">{review.reason || "—"}</td>
               <td className="px-5 py-4 text-slate-500">{new Date(review.created_at).toLocaleString()}</td>
             </tr>)}</tbody>
-          </table></div> : <p className="p-5 text-sm text-slate-500">No asset review decisions have been recorded yet.</p>}
+          </table></div> : <div className="jx-empty m-4"><p>No asset review decisions have been recorded yet.</p></div>}
         </section>
       </div>
-    </main>
+    </div></main>
   );
 }
