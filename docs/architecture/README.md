@@ -149,3 +149,4 @@ Update this guide when changes affect domain boundaries, data lifecycle, authori
 ## 10. MedGemma integration
 
 JinoX includes a disabled-by-default, server-side MedGemma provider foundation. It is an integration seam for an operator-managed inference gateway, not a deployed model service or clinical prediction feature. See the [MedGemma integration specification](medgemma-integration.md) for model selection, configuration, security boundaries, and dental-specific evaluation gates.
+\n\n## 11. Research dataset and model evaluation\n\nThe evaluation specification defines the staged path from synthetic engineering validation to governed dental benchmarks and reproducible model evaluation. It is a research protocol, not an implemented pipeline or approval to use patient data. See [research dataset and model evaluation](research-dataset-evaluation.md).\n
