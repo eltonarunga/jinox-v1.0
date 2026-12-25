@@ -89,30 +89,30 @@ export default function ProjectsPage() {
     finally { setSaving(false); }
   }
 
-  if (!authReady || loading) return <main className="min-h-screen bg-[#f7f7f6] p-8 text-sm text-neutral-500">Loading project workspace…</main>;
-  if (!session) return <main className="min-h-screen bg-[#f7f7f6] p-8"><div className="mx-auto max-w-2xl rounded-lg border border-neutral-200 bg-white p-8"><h1 className="text-xl font-semibold text-neutral-950">Sign in required</h1><p className="mt-2 text-sm text-neutral-600">Sign in to view or create projects.</p><Link className="mt-5 inline-flex rounded-lg bg-neutral-900 px-4 py-2.5 text-sm font-semibold text-white" href="/">Return to overview</Link></div></main>;
+  if (!authReady || loading) return <main className="min-h-screen"><div className="jx-page"><p className="jx-eyebrow">WORKSPACE / PROJECT OPERATIONS</p><p className="mt-4 text-sm text-neutral-500">Loading project workspace…</p></div></main>;
+  if (!session) return <main className="min-h-screen"><div className="jx-page"><section className="jx-panel max-w-2xl p-6 sm:p-8"><p className="jx-eyebrow">ACCESS / AUTHENTICATION</p><h1 className="jx-heading">Sign in required</h1><p className="mt-2 text-sm text-neutral-600">Sign in to view or create projects.</p><Link className="jx-button-primary mt-5" href="/">Return to overview</Link></section></div></main>;
 
-  return <main className="min-h-screen bg-[#f7f7f6] px-4 py-8 text-neutral-900 sm:px-8">
+  return <main className="min-h-screen text-neutral-900">
 
     <div className="jx-page max-w-[1500px]">
       <header className="jx-page-header mb-7">
-        <div><p className="jx-eyebrow">WORKSPACE / PROJECT OPERATIONS</p><h1 className="jx-heading">Projects</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-600">Organize oral-health research, maintain project context and connect each project to its governed datasets.</p></div>
+        <div><p className="jx-eyebrow">WORKSPACE / PROJECT OPERATIONS</p><h1 className="jx-heading">Projects</h1><p className="jx-subheading">Organize oral-health research, maintain project context and connect each project to its governed datasets.</p></div>
         
       </header>
       {error && <p role="alert" className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
       {notice && <p role="status" className="mb-4 rounded-lg border border-neutral-200 bg-neutral-50 p-3 text-sm text-neutral-700">{notice}</p>}
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <section className="jx-panel min-w-0 p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="jx-eyebrow">PROJECT DIRECTORY</p><h2 className="mt-1 text-lg font-semibold">Your accessible projects</h2></div><span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-medium text-neutral-600">{projects.length} projects</span></div>
-          {projects.length === 0 ? <div className="mt-5 rounded-lg border border-dashed border-neutral-300 p-8 text-center"><h3 className="font-semibold">No projects to show</h3><p className="mt-2 text-sm text-neutral-500">Create a project or ask its owner to grant you access.</p></div> :
-            <ul className="mt-4 divide-y divide-slate-100">{projects.map((project) => <li key={project.id} className="py-5 first:pt-0 last:pb-0"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h3 className="text-base font-semibold tracking-tight text-neutral-900">{project.name}</h3><p className="mt-1 text-xs capitalize text-neutral-500">{project.research_area.replaceAll("_", " ")} · {project.status}</p>{project.description && <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-600">{project.description}</p>}</div><div className="flex shrink-0 flex-wrap gap-2"><Link href={`/projects/${project.id}`} className="rounded-lg bg-neutral-900 px-3 py-2 text-xs font-semibold text-white hover:bg-neutral-700">Open workspace</Link><Link href={`/datasets?project_id=${encodeURIComponent(project.id)}`} className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold text-neutral-800 hover:bg-neutral-50">Datasets</Link></div></div></li>)}</ul>}
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="jx-eyebrow">PROJECT DIRECTORY</p><h2 className="mt-1 text-lg font-semibold">Your accessible projects</h2></div><span className="jx-status">{projects.length} accessible projects</span></div>
+          {projects.length === 0 ? <div className="jx-empty mt-5"><h3 className="font-semibold">No projects to show</h3><p className="mt-2 text-sm text-neutral-500">Create a project or ask its owner to grant you access.</p></div> :
+            <ul className="mt-4 divide-y divide-slate-100">{projects.map((project) => <li key={project.id} className="py-5 first:pt-0 last:pb-0"><div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><h3 className="text-base font-semibold tracking-tight text-neutral-900">{project.name}</h3><p className="mt-1 text-xs capitalize text-neutral-500">{project.research_area.replaceAll("_", " ")} · {project.status}</p>{project.description && <p className="mt-2 max-w-2xl text-sm leading-6 text-neutral-600">{project.description}</p>}</div><div className="flex shrink-0 flex-wrap gap-2"><Link href={`/projects/${project.id}`} className="jx-button-primary min-h-9 px-3 py-2 text-xs">Open workspace</Link><Link href={`/datasets?project_id=${encodeURIComponent(project.id)}`} className="jx-button-secondary min-h-9 px-3 py-2 text-xs">Datasets</Link></div></div></li>)}</ul>}
         </section>
-        <aside className="h-fit rounded-xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6"><p className="jx-eyebrow">NEW WORKSPACE</p><h2 className="mt-1 text-lg font-semibold">Create a project</h2><p className="mt-1 text-sm leading-5 text-neutral-500">Keep the initial description concise. Complete ethics, permitted-use and retention details in your governance process before intake.</p>
+        <aside className="jx-panel h-fit p-5 sm:p-6"><p className="jx-eyebrow">NEW WORKSPACE</p><h2 className="mt-1 text-lg font-semibold">Create a project</h2><p className="mt-1 text-sm leading-5 text-neutral-500">Keep the initial description concise. Complete ethics, permitted-use and retention details in your governance process before intake.</p>
           <form className="mt-5 space-y-4" onSubmit={createProject}>
             <label className="block text-sm font-medium">Project name<input name="name" required minLength={3} maxLength={160} className={inputClass} placeholder="e.g. Kenya oral health imaging study" /></label>
             <label className="block text-sm font-medium">Research area<select name="research_area" className={inputClass} defaultValue="oral_health">{areas.map(([value, title]) => <option key={value} value={value}>{title}</option>)}</select></label>
             <label className="block text-sm font-medium">Description<textarea name="description" maxLength={5000} rows={4} className={inputClass} placeholder="Purpose, population and research question (avoid patient-identifying details)" /></label>
-            <button disabled={saving} className="w-full rounded-lg bg-neutral-900 px-4 py-3 text-sm font-semibold text-white hover:bg-neutral-700 disabled:opacity-60">{saving ? "Creating…" : "Create project"}</button>
+            <button disabled={saving} className="jx-button-primary w-full disabled:opacity-60">{saving ? "Creating…" : "Create project"}</button>
           </form>
         </aside>
       </div>
