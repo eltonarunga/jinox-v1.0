@@ -248,6 +248,6 @@ export default function AssetReviewPage() {
           </table></div> : <div className="jx-empty m-4"><p>No asset review decisions have been recorded yet.</p></div>}
         </section>
       </div>
-    </div></main>
+    </main>
   );
 }
