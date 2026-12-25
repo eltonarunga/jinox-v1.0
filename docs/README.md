@@ -31,6 +31,7 @@ The [wiki home](wiki/Home.md) is an orientation layer maintained in the main rep
 | --- | --- | --- |
 | [Product operating model](product/operating-model.md) | Product, operations, engineering, customers, and partners | Data-operations business model, end-to-end lifecycle, roles, modules, and commercial hypotheses |
 | [Architecture](architecture/README.md) | Engineers and technical reviewers | Current implementation, target architecture, system boundaries, security invariants |
+| [MedGemma integration](architecture/medgemma-integration.md) | AI engineers, research leads, governance reviewers | Provider foundation, model placement, configuration, evaluation gates, and limitations |
 | [Incremental refactor plan](architecture/refactor-plan.md) | Engineers | Safe refactoring sequence aligned to the data-operations lifecycle |
 | [Multimodal intake](architecture/multimodal-intake.md) | Engineers, data curators, security reviewers | Intake flow, supported records, storage model, limitations, migration checks |
 | [Privileged asset review](security/asset-review-workflow.md) | Administrators and engineers | Admin-only review queue, append-only audit, database enforcement, staging tests |
