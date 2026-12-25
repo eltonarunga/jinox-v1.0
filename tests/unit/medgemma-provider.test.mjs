@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildMedGemmaPayload,
   getMedGemmaConfig,
+  runMedGemma,
 } from "../../lib/ai/medgemma.ts";
 
 test("MedGemma remains disabled unless explicitly enabled", () => {
@@ -77,4 +78,31 @@ test("accepts only bounded PNG, JPEG, or WebP data URLs", () => {
 test("rejects empty and oversized prompts", () => {
   assert.throws(() => buildMedGemmaPayload({ prompt: " " }, "medgemma-test"), /Prompt must/);
   assert.throws(() => buildMedGemmaPayload({ prompt: "x".repeat(12_001) }, "medgemma-test"), /Prompt must/);
+});
+
+
+test("MedGemma gateway requests reject redirects", async () => {
+  const originalFetch = globalThis.fetch;
+  let observedRedirectMode;
+  globalThis.fetch = async (_url, options) => {
+    observedRedirectMode = options.redirect;
+    return new Response(JSON.stringify({
+      choices: [{ message: { content: "Synthetic research summary." } }],
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+
+  try {
+    const result = await runMedGemma(
+      { prompt: "Summarize this synthetic research note." },
+      {
+        MEDGEMMA_ENABLED: "true",
+        MEDGEMMA_API_URL: "https://model.example/v1/chat/completions",
+        MEDGEMMA_MODEL_ID: "medgemma-test",
+      },
+    );
+    assert.equal(observedRedirectMode, "error");
+    assert.equal(result.text, "Synthetic research summary.");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
