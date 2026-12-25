@@ -124,6 +124,8 @@ export async function runMedGemma(
       headers,
       body: JSON.stringify(payload),
       cache: "no-store",
+      // Never forward research payloads or credentials across redirects.
+      redirect: "error",
       signal: AbortSignal.timeout(60_000),
     });
   } catch {
