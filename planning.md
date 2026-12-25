@@ -153,6 +153,8 @@ Exit criteria:
 - Model artifacts and outputs have access, lineage, and retention controls.
 - No clinical deployment without separate validation and regulatory review.
 
+**Evaluation design reference:** [Research dataset and model-evaluation protocol](docs/architecture/research-dataset-evaluation.md). Begin with synthetic engineering validation, then one narrow dental task with a governed reference standard and leakage-resistant external evaluation. The current experiment table is only a lightweight log; schema changes and model execution remain gated on separate review and staging authorization.
+
 ### M5 — Scale operations and domain expansion
 **Objective:** Expand capacity and adjacent capabilities only after the core data operation is reliable.
 
