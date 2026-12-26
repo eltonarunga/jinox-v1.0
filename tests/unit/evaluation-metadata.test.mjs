@@ -12,12 +12,12 @@ const timestamp = "2026-12-26T09:00:00.000Z";
 
 function releaseFixture() {
   const items = [
-    { recordKey: "record-001", subjectKey: "subject-001", assetChecksum: checksum },
-    { recordKey: "record-002", subjectKey: "subject-001", assetChecksum: checksumB },
-    { recordKey: "record-003", subjectKey: "subject-002", assetChecksum: checksum },
-    { recordKey: "record-004", subjectKey: "subject-002", assetChecksum: checksumB },
-    { recordKey: "record-005", subjectKey: "subject-003", assetChecksum: checksum },
-    { recordKey: "record-006", subjectKey: "subject-003", assetChecksum: checksumB },
+    { recordKey: "syn-record-001", subjectKey: "syn-subject-001", assetChecksum: checksum },
+    { recordKey: "syn-record-002", subjectKey: "syn-subject-001", assetChecksum: checksumB },
+    { recordKey: "syn-record-003", subjectKey: "syn-subject-002", assetChecksum: checksum },
+    { recordKey: "syn-record-004", subjectKey: "syn-subject-002", assetChecksum: checksumB },
+    { recordKey: "syn-record-005", subjectKey: "syn-subject-003", assetChecksum: checksum },
+    { recordKey: "syn-record-006", subjectKey: "syn-subject-003", assetChecksum: checksumB },
   ];
   return {
     schemaVersion: "1.0",
@@ -50,9 +50,9 @@ function splitFixture(release = releaseFixture()) {
     createdAt: timestamp,
     splitChecksum: checksumB,
     partitions: {
-      train: ["record-001", "record-002"],
-      validation: ["record-003", "record-004"],
-      test: ["record-005", "record-006"],
+      train: ["syn-record-001", "syn-record-002"],
+      validation: ["syn-record-003", "syn-record-004"],
+      test: ["syn-record-005", "syn-record-006"],
     },
   };
 }
@@ -103,6 +103,11 @@ test("rejects real-data declarations, extra fields and duplicate record keys", (
   const duplicate = releaseFixture();
   duplicate.items[1].recordKey = duplicate.items[0].recordKey;
   assert.match(validateSyntheticDatasetRelease(duplicate).error, /unique/);
+
+  const nonSyntheticKey = releaseFixture();
+  nonSyntheticKey.items[0].subjectKey = "patient-123";
+  assert.match(validateSyntheticDatasetRelease(nonSyntheticKey).error, /syn- prefix/);
+
 });
 
 test("requires manifest item count and valid checksums", () => {
@@ -113,7 +118,7 @@ test("requires manifest item count and valid checksums", () => {
   assert.match(validateSyntheticDatasetRelease(badChecksum).error, /SHA-256/);
 });
 
-test("accepts a complete split with subject-level separation and exact coverage", () => {
+test("accepts a complete split with syn-subject-level separation and exact coverage", () => {
   const release = releaseFixture();
   const validatedRelease = validateSyntheticDatasetRelease(release);
   assert.equal(validatedRelease.success, true);
@@ -123,7 +128,7 @@ test("accepts a complete split with subject-level separation and exact coverage"
 
 test("rejects participant leakage across train, validation and test", () => {
   const release = releaseFixture();
-  release.items[2].subjectKey = "subject-001";
+  release.items[2].subjectKey = "syn-subject-001";
   const split = splitFixture(release);
   const validatedRelease = validateSyntheticDatasetRelease(release);
   assert.equal(validatedRelease.success, true);
@@ -141,11 +146,11 @@ test("rejects split overlap, missing records and mismatched release checksums", 
   if (!validatedRelease.success) return;
 
   const overlap = splitFixture(release);
-  overlap.partitions.test = ["record-005", "record-006", "record-001"];
+  overlap.partitions.test = ["syn-record-005", "syn-record-006", "syn-record-001"];
   assert.match(validateSyntheticSplitManifest(overlap, validatedRelease.data).error, /unknown or duplicate/);
 
   const missing = splitFixture(release);
-  missing.partitions.test = ["record-005"];
+  missing.partitions.test = ["syn-record-005"];
   assert.match(validateSyntheticSplitManifest(missing, validatedRelease.data).error, /every dataset record/);
 
   const mismatched = { ...splitFixture(release), datasetManifestChecksum: checksumB };

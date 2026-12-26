@@ -84,6 +84,7 @@ const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$/;
 const SHA256_PATTERN = /^sha256:[a-f0-9]{64}$/;
 const COMMIT_PATTERN = /^[a-f0-9]{40}$/;
 const SAFE_LABEL_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/+-]{2,127}$/;
+const SYNTHETIC_KEY_PATTERN = /^syn-[A-Za-z0-9][A-Za-z0-9._:-]{2,120}$/;
 const MODALITIES = new Set<DatasetModality>([
   "panoramic_xray",
   "periapical_xray",
@@ -108,6 +109,10 @@ function isText(value: unknown, max = 128): value is string {
 
 function isId(value: unknown): value is string {
   return typeof value === "string" && ID_PATTERN.test(value);
+}
+
+function isSyntheticKey(value: unknown): value is string {
+  return typeof value === "string" && SYNTHETIC_KEY_PATTERN.test(value);
 }
 
 function isChecksum(value: unknown): value is string {
@@ -159,8 +164,8 @@ export function validateSyntheticDatasetRelease(input: unknown): ContractResult<
     if (!isObject(item) || !hasExactKeys(item, ["recordKey", "subjectKey", "assetChecksum"])) {
       return fail("Each dataset item must contain only recordKey, subjectKey and assetChecksum.");
     }
-    if (!isId(item.recordKey) || !isId(item.subjectKey) || !isChecksum(item.assetChecksum)) {
-      return fail("Dataset item keys or asset checksum are invalid.");
+    if (!isSyntheticKey(item.recordKey) || !isSyntheticKey(item.subjectKey) || !isChecksum(item.assetChecksum)) {
+      return fail("Dataset item keys must use the syn- prefix and the asset checksum must be valid.");
     }
     if (recordKeys.has(item.recordKey)) return fail("Dataset recordKey values must be unique.");
     recordKeys.add(item.recordKey);
