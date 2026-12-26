@@ -130,8 +130,8 @@ Operationalize project-specific ethics determination, consent/waiver, lawful bas
 ## P2 — Model development and operational scale
 
 ### JX-018 — Reproducible dataset splits and leakage controls
-**Status:** In progress — Stage 0 synthetic split-manifest validation implemented; split generation and governed-release integration remain pending · **Milestone:** M4  
-Create versioned training/validation/test split workflows appropriate to the task, including patient-level separation where required. The current validator checks exact release lineage, partition coverage, duplicate assignment, and synthetic subject-level separation; it does not generate splits or establish real-data identity controls.
+**Status:** In progress — Stage 0 deterministic synthetic split generation and validation implemented; governed-release integration and real-data identity controls remain pending · **Milestone:** M4  
+Create versioned training/validation/test split workflows appropriate to the task, including patient-level separation where required. The current generator uses a seeded, subject-grouped assignment and canonical split checksum; the validator checks exact release lineage, partition coverage, duplicate assignment, and subject-level separation. It does not prove real-world identity grouping or create governed release records.
 
 **Acceptance:** Split logic is documented and deterministic; leakage checks are tested; split artifacts are tied to immutable dataset versions.
 
@@ -175,7 +175,7 @@ Research additional scientific capabilities only under separate approved protoco
 
 ## Completed recently
 
-- [x] Added Stage 0 synthetic dataset-release, split-manifest, and evaluation-run metadata validators with synthetic-only unit fixtures. This is an offline contract, not a persisted registry or evaluation runner.
+- [x] Added Stage 0 synthetic dataset-release and evaluation-run metadata validators plus deterministic subject-grouped split generation, canonical split checksums, and synthetic-only unit fixtures. This is an offline contract, not a persisted registry or model evaluation runner.
 - [x] Consolidated primary navigation and simplified workflow pages — [PR #39](https://github.com/eltonarunga/jinox-v1.0/pull/39).
 - [x] Cleaned annotation/environment page lint issues, corrected effect dependencies, and improved private asset preview handling — [PR #40](https://github.com/eltonarunga/jinox-v1.0/pull/40).
 - [x] Hardened public Supabase URL validation, added unit tests, and corrected environment template guidance — [PR #42](https://github.com/eltonarunga/jinox-v1.0/pull/42).
