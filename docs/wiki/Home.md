@@ -11,6 +11,7 @@ JinoX is an AI data operations platform and managed data services business, init
 - [Product overview](Product-Overview.md) — what JinoX is, who it serves, and what it does today.
 - [Platform architecture](Architecture.md) — application stack, system boundaries, and security invariants.
 - [MedGemma integration](MedGemma-Integration.md) — current provider foundation, intended role, and validation requirements.
+- [Research dataset and model evaluation](../architecture/research-dataset-evaluation.md) — dataset contract, benchmark design, leakage controls, metrics, and governance gates.
 - [Workflows and modules](Workflows.md) — current workspaces and the intended data-operations lifecycle.
 - [Data governance and security](Governance.md) — privacy, permitted use, access, and release principles.
 - [Developer guide](Developer-Guide.md) — local setup, quality checks, and contribution workflow.
@@ -32,6 +33,7 @@ These wiki-style pages are an orientation layer. For detailed specifications, us
 - [Product operating model](../product/operating-model.md)
 - [Architecture guide](../architecture/README.md)
 - [MedGemma integration](../architecture/medgemma-integration.md)
+- [Research dataset and model evaluation](../architecture/research-dataset-evaluation.md)
 - [Data governance](../architecture/data-governance.md)
 - [Planning](../../planning.md)
 - [Engineering backlog](../../tasks.md)
