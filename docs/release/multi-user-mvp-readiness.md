@@ -126,7 +126,7 @@ The following foundations are recorded as implemented in the repository history,
 
 ### Identity and role model found in source
 
-The repository has two distinct role layers. Do not collapse them into one permission list. A further source-level risk needs explicit testing: the membership migration permits an owner to delete membership rows while they are an owner, and no last-owner/self-removal guard was found in the reviewed membership migrations. If the only owner removes themselves, the project may become orphaned because subsequent membership-management policies require an existing owner membership. Treat this as a potential authorization/availability defect, not as a confirmed deployed exploit, until reproduced in disposable staging.
+The repository has two distinct role layers. Do not collapse them into one permission list. A further source-level risk needs explicit testing: the membership migration permits an owner to delete membership rows while they are an owner, and no last-owner/self-removal guard was found in the reviewed membership migrations. If the project creator removes their own owner membership, project-role helpers and membership-management policies can stop recognizing that creator as an owner, potentially stranding membership administration. Older `owner_id`-based policies still exist on some project tables, so this is not evidence that every project operation becomes inaccessible. Treat it as a source-level authorization/availability defect, not as a confirmed deployed exploit, until reproduced in disposable staging.
 
 | Layer | Values found in source | Intended scope |
 |---|---|---|
@@ -156,7 +156,7 @@ The checked-in staging suite `tests/integration/research-access.test.mjs` includ
 The following Gate A acceptance evidence is still missing or not established by source review:
 
 - Two independent users authenticating concurrently and being unable to cross-read or infer each other's private project resources.
-- Positive owner membership add/change/remove operations, paired with negative tests for every non-owner role; explicit tests that prevent the final owner from demoting or removing themselves and verify recovery/transfer of ownership.
+- Positive owner membership add/change/remove operations, paired with negative tests for every non-owner role; explicit tests that prevent the canonical project creator from demoting or removing their owner membership; a separate ownership-transfer workflow must be designed before creator transfer is supported.
 - Session refresh, expiry, revoked-token rejection, and post-removal access behaviour, including the documented effect of already-issued signed URLs.
 - A complete endpoint/RPC role matrix for owner, principal investigator, researcher, reviewer, viewer, global admin and unrelated user.
 - A verified staging run with the full fixture set and zero skipped required tests.
