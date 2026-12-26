@@ -58,6 +58,8 @@ Global profile `admin` is not a project membership role. Global administration o
 
 The current SQL source is inconsistent: the project manager helper includes owners and principal investigators, and the direct dataset insert policy uses it. However, the dataset registration RPC, experiment RPC and consent RPC all write to `research_audit_logs`, whose insert policy remains owner-id-only. The experiment and consent tables also have owner-id-only policies. The API's consent error text suggests PI access, but source does not grant it through these policies. The PI positive cases in the integration suite deliberately expose this gap across dataset registration, experiment creation and consent recording. Do not change RLS until product permission intent is explicitly approved; if PI access is intended, use a forward-only migration and test both table access and audited RPC transactions.
 
+The owner-membership invariant test is an acceptance test only. No SQL migration has been committed to install the trigger; generate it with `supabase migration new` after reconciling the deployed schema and migration history.
+
 ## Execution expectations
 1. Run tests against the staging project only.
 2. Record the test case, role, expected result, actual result, and evidence for each case.
