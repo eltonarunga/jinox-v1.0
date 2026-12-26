@@ -8,6 +8,7 @@ The integration suite in `tests/integration/research-access.test.mjs` validates 
 - Use synthetic records and dedicated staging identities only. Do not use patient or other real personal data.
 - Store JWTs, Supabase URL, and anon key in GitHub Actions repository/environment secrets. Never commit them or place them in issue/PR text.
 - The suite does not need a service-role key; clients authenticate with the staging anon key plus individual user JWTs.
+- Direct audit INSERT denial probes are write probes and are disabled by default. Enable them only after reconciling the deployed audit-table schema and only on a disposable/resettable staging database that will be discarded or restored after the run. Never enable them against reusable staging or production; a policy regression could persist a forged audit row.
 - Some tests mutate fixtures. Asset review transitions are one-time, and curation/release tests append history and create a release. Use disposable fixtures and recreate them before each full run.
 - Do not run the suite until the migration inventory is applied and verified in staging. No production migrations are authorized by this document.
 
@@ -26,6 +27,26 @@ The integration suite in `tests/integration/research-access.test.mjs` validates 
 | `JINOX_TEST_REVIEWER_TOKEN` | JWT for reviewer |
 | `JINOX_TEST_VIEWER_TOKEN` | JWT for viewer |
 | `JINOX_TEST_UNRELATED_TOKEN` | JWT for user outside the project |
+
+### Optional destructive audit-policy probes
+
+| Variable | Required value / purpose |
+|---|---|
+| `JINOX_TEST_AUDIT_INSERT_DENIALS_ENABLED` | Set to `1` only when intentionally running direct audit INSERT denial probes |
+| `JINOX_TEST_AUDIT_SCHEMA_RECONCILED` | Set to `1` only after the deployed `research_audit_logs` column types and nullability have been confirmed against a sanitized staging schema export |
+| `JINOX_TEST_DISPOSABLE_STAGING` | Set to `1` only when the target is a disposable/resettable staging database that will be discarded or restored after the run |
+
+The probes use an existing dataset ID as `resource_id` and a non-null project ID to avoid false denials caused by UUID/text coercion or nullable-column assumptions. They intentionally do not test `project_id IS NULL` until deployed nullability is known. If a direct insert unexpectedly succeeds, the probe fails and the row may persist; discard/reset the disposable database immediately.
+
+### Owner-invariant and PI role-matrix fixtures
+
+| Variable | Required fixture |
+|---|---|
+| `JINOX_TEST_OWNER_INVARIANT_PROJECT_ID` | Disposable project whose canonical `research_projects.owner_id` matches `JINOX_TEST_OWNER_TOKEN`; the creator's owner membership must be present |
+| `JINOX_TEST_PI_MANAGEMENT_PROJECT_ID` | Disposable project owned by `JINOX_TEST_OWNER_TOKEN`, with distinct PI, researcher, reviewer and viewer memberships |
+| `JINOX_TEST_PI_MANAGEMENT_DATASET_ID` | Dataset belonging to the PI role-matrix project |
+
+The owner-invariant test must run only after the forward-only trigger migration has been generated, reviewed and applied to disposable staging. The PI tests are acceptance tests for the intended owner/PI manager model and currently expose the owner-only experiment/consent/audit policy mismatch. They must not be used to justify a remote RLS change without an explicit permission decision.
 
 ### Assignment, asset, and annotation fixtures
 
@@ -88,3 +109,8 @@ npm run test:integration
 The test file deliberately skips cases when required variables are absent. A green CI job with skipped tests is **not** proof that RLS, storage, or RPC authorization has passed. Capture the Node test summary and verify that the expected tests ran with zero skips before marking staging authorization as validated.
 
 Before enabling the full suite in CI, provision the GitHub Actions environment named `jinox-staging` (the exact name referenced by `.github/workflows/staging-integration.yml`) with approval controls and the required secrets. Keep staging credentials separate from Vercel production environment variables. Record the migration versions applied to staging and the fixture-generation procedure, but never store JWT values or private keys in this document.
+
+
+### Optional canonical-owner trigger test
+
+The test `the canonical project creator cannot delete or demote their owner membership` is disabled by default. Enable it only after the reviewed forward-only trigger migration has been applied to a disposable staging project, by setting `JINOX_TEST_OWNER_GUARD_ENABLED=1` and `JINOX_TEST_OWNER_INVARIANT_PROJECT_ID` to that project's ID. Do not set the flag against a database without the trigger: the test attempts membership deletion and must never be allowed to strand its fixture.
