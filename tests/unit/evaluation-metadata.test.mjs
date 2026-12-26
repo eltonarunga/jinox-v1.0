@@ -103,6 +103,11 @@ test("rejects real-data declarations, extra fields and duplicate record keys", (
   const duplicate = releaseFixture();
   duplicate.items[1].recordKey = duplicate.items[0].recordKey;
   assert.match(validateSyntheticDatasetRelease(duplicate).error, /unique/);
+
+  const nonSyntheticKey = releaseFixture();
+  nonSyntheticKey.items[0].subjectKey = "patient-123";
+  assert.match(validateSyntheticDatasetRelease(nonSyntheticKey).error, /syn- prefix/);
+
 });
 
 test("requires manifest item count and valid checksums", () => {
