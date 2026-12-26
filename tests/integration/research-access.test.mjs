@@ -618,6 +618,20 @@ test("project members cannot directly manufacture audit log entries", {
     details: { marker, synthetic_only: true },
   });
   assert.ok(error, "Audit rows must be written only by governed server-side operations, not arbitrary project members");
+
+  const unrelated = clientFor(env.JINOX_TEST_UNRELATED_TOKEN);
+  const { data: unrelatedAuth, error: unrelatedAuthError } = await unrelated.auth.getUser();
+  assert.equal(unrelatedAuthError, null);
+  assert.ok(unrelatedAuth.user?.id);
+  const { error: orphanInsertError } = await unrelated.from("research_audit_logs").insert({
+    project_id: null,
+    actor_id: unrelatedAuth.user.id,
+    action: "staging.orphan_insert_probe",
+    resource_type: "staging_authorization_test",
+    resource_id: `synthetic_orphan_audit_${Date.now()}`,
+    details: { synthetic_only: true },
+  });
+  assert.ok(orphanInsertError, "Unrelated authenticated users must not create unscoped audit rows");
 });
 test("principal investigator can register an audited dataset", {
   skip: !piManagementEnabled ? "Set the dedicated staging PI project/dataset IDs and base authorization fixtures." : false,
