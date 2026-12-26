@@ -144,10 +144,12 @@ A global `researcher` profile is not, by itself, proof of membership in a projec
 | Research API identity | `lib/research-auth.ts` validates the bearer token with `auth.getUser(token)` and reuses that JWT for RLS queries | Implemented — unverified | Live endpoint tests for missing, invalid, expired and revoked tokens; every RPC's deployed authorization |
 | Project membership | `20261028205400_annotation_assignment_access.sql` defines membership roles and owner-only membership mutation policies; `20261224002000_harden_project_membership_rls.sql` removes permissive legacy policies | Implemented — unverified | Deployed policy state, positive owner add/change/remove tests, cross-project denial and revocation timing |
 | Global profile roles | `20261028001000_profiles_roles_admin.sql` defaults new profiles to `member`, limits profile reads/updates with RLS, and guards role changes with a trigger | Implemented — unverified | Deployed trigger/policy behaviour, admin bootstrap state, role-change auditability and self-demotion recovery |
-| Sign-out | `components/site-navigation.tsx` calls `signOut({ scope: "local" })` | Implemented — unverified | Confirm local sign-out clears the current browser session; separately define and test what revokes other sessions |
+| Sign-out | `components/site-navigation.tsx` calls `signOut({ scope: "local" })` | Implemented — unverified | Local scope signs out only the current browser session; other device sessions remain active. Refresh-token revocation is best-effort for local scope, and already-issued access JWTs remain valid until expiry. Verify these semantics and define any separate global-revocation requirement in staging |
 | Public routes and APIs | `/`, `/login`, `/privacy`, `/terms` are public; `/api/research/*` performs bearer validation; county/environment summary endpoints are unauthenticated read paths | Implemented — unverified | Confirm public datasets contain only approved public information and deployed RLS prevents private data exposure |
 
 The root overview at `/` is public in middleware and currently renders navigation/workflow descriptions rather than user-specific project records. Do not treat the public overview as a private workspace page.
+
+**Session semantics:** The current navigation uses Supabase local sign-out. That clears the current browser session but does not sign out other devices. Supabase documents local refresh-token revocation as best-effort; access tokens already issued remain valid until their `exp` time. This is not necessarily a defect, but the product must document it and staging tests must distinguish refresh-token revocation from access-token expiry. Project membership removal should still be tested against live RLS checks, not inferred from JWT revocation.
 
 ### Gate A test coverage gaps identified
 
@@ -157,7 +159,7 @@ The following Gate A acceptance evidence is still missing or not established by 
 
 - Two independent users authenticating concurrently and being unable to cross-read or infer each other's private project resources.
 - Positive owner membership add/change/remove operations, paired with negative tests for every non-owner role; explicit tests that prevent the canonical project creator from demoting or removing their owner membership; a separate ownership-transfer workflow must be designed before creator transfer is supported.
-- Session refresh, expiry, revoked-token rejection, and post-removal access behaviour, including the documented effect of already-issued signed URLs.
+- Session refresh, expiry, local sign-out, other-device session persistence, access-token expiry after refresh-token revocation, and post-membership-removal access behaviour, including the documented effect of already-issued signed URLs.
 - A complete endpoint/RPC role matrix for owner, principal investigator, researcher, reviewer, viewer, global admin and unrelated user.
 - A verified staging run with the full fixture set and zero skipped required tests.
 - A confirmed deployed schema/migration inventory and RLS policy state for the staging project.
