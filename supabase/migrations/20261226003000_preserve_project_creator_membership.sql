@@ -3,7 +3,12 @@
 -- in a dedicated staging project before applying; do not apply remotely as part
 -- of this PR or use this file to bypass the documented migration replay hold.
 
-do $$
+-- Serialize membership mutations across the preflight and trigger installation.
+-- Supabase applies each migration transactionally, so this lock remains held until
+-- the migration commits and the protecting trigger is active.
+lock table public.research_project_members in share row exclusive mode;
+
+do $
 begin
   if exists (
     select 1
