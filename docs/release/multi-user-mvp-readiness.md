@@ -118,15 +118,72 @@ The following foundations are recorded as implemented in the repository history,
 
 **Known unverified/blocking areas:** deployed Supabase schema and migration history; staging RLS and cross-user authorization; storage access/expiry; complete secure file inspection/de-identification; full multi-user end-to-end acceptance; operational recovery evidence.
 
-## 5. Evidence register
+## 5. Gate A source audit — 2026-12-26
+
+**Review commit:** `f8bfb362d438580245a292f335526ede056edbca`  
+**Environment:** Repository source review only; no staging or production authentication was exercised.  
+**Result:** Source foundations identified. Gate A remains **In progress**; no acceptance checkbox is verified by this review.
+
+### Identity and role model found in source
+
+The repository has two distinct role layers. Do not collapse them into one permission list.
+
+| Layer | Values found in source | Intended scope |
+|---|---|---|
+| Global profile access level | `member`, `researcher`, `clinician`, `admin` | Account profile and global administrator functions |
+| Project membership role | `owner`, `principal_investigator`, `researcher`, `reviewer`, `viewer` | Access to one research project and its governed resources |
+
+A global `researcher` profile is not, by itself, proof of membership in a project. A `clinician` profile is not a project role or professional credential verification. The global `admin` role is separate from project ownership. Project owners can manage membership; principal investigators are included in the project-management helper for selected operations but the membership RLS policies reserve add/change/remove operations to owners.
+
+### Source findings
+
+| Gate A area | Source evidence | Source-review status | What remains unverified |
+|---|---|---|---|
+| Sign-in and callback | Google OAuth in `app/login/page.tsx`; authorization-code exchange and cookie handling in `app/auth/callback/route.ts` | Implemented — unverified | Successful staging sign-in, callback cookie persistence, provider failure and concurrent independent accounts |
+| Protected pages | `middleware.ts` calls Supabase `auth.getUser()`; protected pages fail closed when auth cannot be verified | Implemented — unverified | Session refresh, expiry, revoked-token behaviour and access after role/membership changes in staging |
+| Research API identity | `lib/research-auth.ts` validates the bearer token with `auth.getUser(token)` and reuses that JWT for RLS queries | Implemented — unverified | Live endpoint tests for missing, invalid, expired and revoked tokens; every RPC's deployed authorization |
+| Project membership | `20261028205400_annotation_assignment_access.sql` defines membership roles and owner-only membership mutation policies; `20261224002000_harden_project_membership_rls.sql` removes permissive legacy policies | Implemented — unverified | Deployed policy state, positive owner add/change/remove tests, cross-project denial and revocation timing |
+| Global profile roles | `20261028001000_profiles_roles_admin.sql` defaults new profiles to `member`, limits profile reads/updates with RLS, and guards role changes with a trigger | Implemented — unverified | Deployed trigger/policy behaviour, admin bootstrap state, role-change auditability and self-demotion recovery |
+| Sign-out | `components/site-navigation.tsx` calls `signOut({ scope: "local" })` | Implemented — unverified | Confirm local sign-out clears the current browser session; separately define and test what revokes other sessions |
+| Public routes and APIs | `/`, `/login`, `/privacy`, `/terms` are public; `/api/research/*` performs bearer validation; county/environment summary endpoints are unauthenticated read paths | Implemented — unverified | Confirm public datasets contain only approved public information and deployed RLS prevents private data exposure |
+
+The root overview at `/` is public in middleware and currently renders navigation/workflow descriptions rather than user-specific project records. Do not treat the public overview as a private workspace page.
+
+### Gate A test coverage gaps identified
+
+The checked-in staging suite `tests/integration/research-access.test.mjs` includes project/dataset visibility for owner, researcher, reviewer and viewer; unrelated-user denial; a principal-investigator negative test for membership promotion and membership changes; assignment visibility; asset access; self-review restrictions; and other research workflow checks.
+
+The following Gate A acceptance evidence is still missing or not established by source review:
+
+- Two independent users authenticating concurrently and being unable to cross-read or infer each other's private project resources.
+- Positive owner membership add/change/remove operations, paired with negative tests for every non-owner role.
+- Session refresh, expiry, revoked-token rejection, and post-removal access behaviour, including the documented effect of already-issued signed URLs.
+- A complete endpoint/RPC role matrix for owner, principal investigator, researcher, reviewer, viewer, global admin and unrelated user.
+- A verified staging run with the full fixture set and zero skipped required tests.
+- A confirmed deployed schema/migration inventory and RLS policy state for the staging project.
+
+The dedicated workflow `.github/workflows/staging-integration.yml` requires a large set of staging secrets and fixtures. Ordinary CI may skip integration cases when these are absent; such a green CI result is not Gate A evidence. The staging workflow has not been run as part of this source audit.
+
+### Next Gate A actions
+
+1. Obtain and review a sanitized staging migration-history export and schema snapshot; preserve the existing migration replay hold until legacy dependencies are reconciled.
+2. Provision dedicated synthetic staging identities for owner, principal investigator, researcher, reviewer, viewer, global admin, and unrelated user, plus disposable project/dataset/asset fixtures.
+3. Extend the staging suite to cover positive owner membership operations, concurrent user isolation, session expiry/revocation, and the full endpoint/RPC role matrix.
+4. Run the strict `jinox-staging` workflow and record the exact run, test count, skipped count, identities/roles, and outcome.
+5. Only then update the relevant Gate A checkboxes and status to `Verified`.
+
+No remote Supabase query, migration, RLS change, storage-policy change, or data mutation was performed during this audit.
+
+## 6. Evidence register
 
 Update this table whenever a checklist item changes status.
 
 | Date | Gate / item | Status | Commit / PR | Environment and test identities | Evidence / result | Follow-up |
 |---|---|---|---|---|---|---|
 | 2026-12-26 | Initial baseline recorded | In progress | main at recorded baseline | Source/history review only | Staging schema, RLS and multi-user tests not verified | Begin Gate A and obtain sanitized staging evidence |
+| 2026-12-26 | Gate A identity and access source audit | In progress | `f8bfb362d438580245a292f335526ede056edbca`; audit PR pending | GitHub source review only; no staging identities used | OAuth, middleware, bearer-token helper, role layers, membership policies and staging test definitions inspected. Implementation is not deployment verification; session lifecycle, positive owner membership operations, complete role matrix and cross-user staging isolation remain unverified. | Reconcile staging schema/migration history, provision synthetic fixtures, extend and run strict staging tests |
 
-## 6. Session handoff protocol
+## 7. Session handoff protocol
 
 At the beginning of every JinoX engineering session, the coding AI must:
 
@@ -145,7 +202,7 @@ At the end of every session, report:
 - Exact next task and expected verification.
 - Whether release status changed. If no gate was fully satisfied, say so.
 
-## 7. Scope and change controls
+## 8. Scope and change controls
 
 - Preserve existing backend behaviour and database state unless the user explicitly authorizes a scoped change.
 - Do not inspect or mutate production data as a substitute for staging tests.
