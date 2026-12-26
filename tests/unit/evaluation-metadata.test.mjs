@@ -123,9 +123,8 @@ test("accepts a complete split with subject-level separation and exact coverage"
 
 test("rejects participant leakage across train, validation and test", () => {
   const release = releaseFixture();
+  release.items[2].subjectKey = "subject-001";
   const split = splitFixture(release);
-  split.partitions.validation = ["record-002", "record-003", "record-004"];
-  split.partitions.train = ["record-001"];
   const validatedRelease = validateSyntheticDatasetRelease(release);
   assert.equal(validatedRelease.success, true);
   if (!validatedRelease.success) return;
