@@ -64,7 +64,7 @@ end;
 $$;
 
 revoke all on function public.research_protect_project_owner_membership()
-  from public, anon, authenticated;
+  from public, anon, authenticated, service_role;
 
 drop trigger if exists research_protect_project_owner_membership
   on public.research_project_members;
