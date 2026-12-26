@@ -168,7 +168,7 @@ The dedicated workflow `.github/workflows/staging-integration.yml` requires a la
 
 1. Obtain and review a sanitized staging migration-history export and schema snapshot; preserve the existing migration replay hold until legacy dependencies are reconciled.
 2. Provision dedicated synthetic staging identities for owner, principal investigator, researcher, reviewer, viewer, global admin, and unrelated user, plus disposable project/dataset/asset fixtures.
-3. Review and address the potential last-owner/self-removal invariant before release; extend the staging suite to cover positive owner membership operations, denial of final-owner demotion/removal, concurrent user isolation, session expiry/revocation, and the full endpoint/RPC role matrix.
+3. Preserve the canonical project creator's owner membership with a forward-only migration and disposable staging regression test; separately define an approved ownership-transfer workflow before allowing creator transfer. Extend staging coverage to positive owner membership operations, concurrent user isolation, session expiry/revocation, and the full endpoint/RPC role matrix.
 4. Run the strict `jinox-staging` workflow and record the exact run, test count, skipped count, identities/roles, and outcome.
 5. Only then update the relevant Gate A checkboxes and status to `Verified`.
 
@@ -182,6 +182,9 @@ Update this table whenever a checklist item changes status.
 |---|---|---|---|---|---|---|
 | 2026-12-26 | Initial baseline recorded | In progress | main at recorded baseline | Source/history review only | Staging schema, RLS and multi-user tests not verified | Begin Gate A and obtain sanitized staging evidence |
 | 2026-12-26 | Gate A identity and access source audit | In progress | `f8bfb362d438580245a292f335526ede056edbca`; audit PR pending | GitHub source review only; no staging identities used | OAuth, middleware, bearer-token helper, role layers, membership policies and staging test definitions inspected. Implementation is not deployment verification; session lifecycle, positive owner membership operations, complete role matrix and cross-user staging isolation remain unverified. | Reconcile staging schema/migration history, provision synthetic fixtures, extend and run strict staging tests |
+
+
+| 2026-12-26 | Gate A canonical owner-membership safeguard | In progress | `fix/project-owner-membership-invariant` | Source change and staging test added; no staging fixture or remote database used | Adds a forward-only trigger migration that prevents deleting/demoting the project creator's owner membership and fails migration preflight if any project lacks that canonical owner row. Adds a strict staging test requiring a dedicated disposable project. SQL has not been applied or validated against deployed schema. | Reconcile staging migration history, provision `JINOX_TEST_OWNER_INVARIANT_PROJECT_ID`, validate migration in isolated staging, then run strict workflow |
 
 ## 7. Session handoff protocol
 
