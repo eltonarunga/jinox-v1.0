@@ -50,6 +50,21 @@ baseTest("unrelated user cannot read project or dataset metadata", async () => {
   assert.equal(await visibleRow(env.JINOX_TEST_UNRELATED_TOKEN, "research_datasets", "id", env.JINOX_TEST_DATASET_ID), false);
 });
 
+test("global administrator does not inherit research-project membership", {
+  skip: !env.JINOX_TEST_ASSET_REVIEW_ADMIN_TOKEN ? "Set the dedicated global-admin staging token." : false,
+}, async () => {
+  const admin = clientFor(env.JINOX_TEST_ASSET_REVIEW_ADMIN_TOKEN);
+  const { data: auth, error: authError } = await admin.auth.getUser();
+  assert.equal(authError, null);
+  assert.ok(auth.user?.id);
+  const { data: profile, error: profileError } = await admin.from("profiles")
+    .select("role").eq("id", auth.user.id).single();
+  assert.equal(profileError, null);
+  assert.equal(profile.role, "admin", "The fixture must be a global administrator");
+  assert.equal(await visibleRow(env.JINOX_TEST_ASSET_REVIEW_ADMIN_TOKEN, "research_projects", "id", env.JINOX_TEST_PROJECT_ID), false,
+    "Global admin must not bypass project membership for research data");
+});
+
 
 const membershipAdminEnabled = baseEnabled && Boolean(env.JINOX_TEST_PRINCIPAL_INVESTIGATOR_TOKEN);
 test("principal investigators cannot promote themselves or manage project membership", {
@@ -531,12 +546,11 @@ async function assertPiFixture() {
   assert.equal(project.owner_id, ownerAuth.user.id, "Dedicated PI fixture project must belong to the owner test identity");
   assert.notEqual(project.owner_id, piAuth.user.id, "PI fixture must not accidentally be owned by the PI");
 
-  const expectedMemberships = [
-    [piAuth.user.id, "principal_investigator"],
-  ];
+  const expectedMemberships = [];
   for (const [token, expectedRole] of [
     [env.JINOX_TEST_PRINCIPAL_INVESTIGATOR_TOKEN, "principal_investigator"],
     [env.JINOX_TEST_RESEARCHER_TOKEN, "researcher"],
+    [env.JINOX_TEST_REVIEWER_TOKEN, "reviewer"],
     [env.JINOX_TEST_VIEWER_TOKEN, "viewer"],
   ]) {
     const { data: roleUser, error: roleAuthError } = await clientFor(token).auth.getUser();
@@ -614,7 +628,7 @@ test("researchers and viewers cannot create experiment or consent governance rec
 }, async () => {
   await assertPiFixture();
   const suffix = Date.now().toString();
-  for (const token of [env.JINOX_TEST_RESEARCHER_TOKEN, env.JINOX_TEST_VIEWER_TOKEN]) {
+  for (const token of [env.JINOX_TEST_RESEARCHER_TOKEN, env.JINOX_TEST_REVIEWER_TOKEN, env.JINOX_TEST_VIEWER_TOKEN]) {
     const client = clientFor(token);
     const { error: experimentError } = await client.rpc("create_research_experiment_with_audit", {
       p_project_id: piManagementProject, p_dataset_id: piManagementDataset,
