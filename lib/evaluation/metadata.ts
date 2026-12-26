@@ -2,7 +2,7 @@
  * Synthetic-only evaluation metadata contract.
  *
  * This module validates provenance and reproducibility metadata without
- * accepting source files, clinical content, identifiers, or model prompts.
+ * accepting source files, clinical content, direct identifiers, or model prompts.
  * It is an offline Stage 0 contract; it is not a database schema or runner.
  */
 
@@ -83,6 +83,7 @@ export type ContractResult<T> =
 const ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$/;
 const SHA256_PATTERN = /^sha256:[a-f0-9]{64}$/;
 const COMMIT_PATTERN = /^[a-f0-9]{40}$/;
+const SAFE_LABEL_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._:/+-]{2,127}$/;
 const MODALITIES = new Set<DatasetModality>([
   "panoramic_xray",
   "periapical_xray",
@@ -102,7 +103,7 @@ function hasExactKeys(value: Record<string, unknown>, allowed: string[]): boolea
 }
 
 function isText(value: unknown, max = 128): value is string {
-  return typeof value === "string" && value.trim().length >= 3 && value.trim().length <= max;
+  return typeof value === "string" && value.length <= max && SAFE_LABEL_PATTERN.test(value);
 }
 
 function isId(value: unknown): value is string {
