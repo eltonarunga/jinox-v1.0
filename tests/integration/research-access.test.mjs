@@ -651,6 +651,18 @@ test("researchers and viewers cannot create experiment or consent governance rec
   const suffix = Date.now().toString();
   for (const token of [env.JINOX_TEST_RESEARCHER_TOKEN, env.JINOX_TEST_REVIEWER_TOKEN, env.JINOX_TEST_VIEWER_TOKEN]) {
     const client = clientFor(token);
+    const { error: datasetError } = await client.rpc("register_research_dataset_with_audit", {
+      p_project_id: piManagementProject,
+      p_name: `Denied dataset fixture ${suffix}`,
+      p_description: "Synthetic negative test.",
+      p_modality: "other",
+      p_source_type: "synthetic",
+      p_consent_basis: "synthetic_data",
+      p_license: null,
+      p_record_count: 0,
+    });
+    assert.ok(datasetError, "Researcher/reviewer/viewer must not register project datasets");
+
     const { error: experimentError } = await client.rpc("create_research_experiment_with_audit", {
       p_project_id: piManagementProject, p_dataset_id: piManagementDataset,
       p_name: `Denied role fixture ${suffix}`, p_hypothesis: "Synthetic negative test.",
