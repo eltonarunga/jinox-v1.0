@@ -617,7 +617,6 @@ test("governed project, dataset, experiment and consent inserts create exactly o
     // Filtering by actor/action/project first could hide malformed duplicate rows.
     const { data, error } = await owner.from("research_audit_logs")
       .select("id,actor_id,project_id,action,resource_type,resource_id")
-      .eq("resource_type", resourceType)
       .eq("resource_id", resourceId);
     assert.equal(error, null, `Owner could not verify ${action} audit event: ${error?.message}`);
     assert.equal(data?.length, 1, `Expected exactly one audit row of any kind for resource ${resourceId}`);
