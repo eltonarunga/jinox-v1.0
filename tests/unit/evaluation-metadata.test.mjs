@@ -44,7 +44,7 @@ function splitFixture(release = releaseFixture()) {
     splitId: "split-demo-v1",
     datasetReleaseId: release.releaseId,
     datasetManifestChecksum: release.manifestChecksum,
-    algorithm: "syn-subject-grouped-deterministic",
+    algorithm: "subject-grouped-deterministic",
     algorithmVersion: "1.0.0",
     seed: 42,
     createdAt: timestamp,
