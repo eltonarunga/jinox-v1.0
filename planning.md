@@ -6,6 +6,9 @@
 
 ## 1. Product direction
 
+> **MVP release control:** The canonical multi-user release gates, acceptance checklist, evidence register, and session handoff protocol are maintained in [docs/release/multi-user-mvp-readiness.md](docs/release/multi-user-mvp-readiness.md). Coding agents must read it before planning work and update it only when verification evidence exists.
+
+
 JinoX AI is an AI data operations platform and managed data services business, inspired by the data-centric operating model of companies such as Scale AI. It will help customers and research teams convert raw domain data into reliable, traceable datasets and model-ready assets.
 
 Initial specialization: oral and craniofacial health, with an East African research context.
