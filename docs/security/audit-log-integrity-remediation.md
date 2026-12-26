@@ -58,18 +58,62 @@ Convert each relevant SECURITY INVOKER RPC into a SECURITY DEFINER function with
 
 **Risks to review:** Every check currently supplied by RLS must be reimplemented correctly; function owner and grants become security-critical; each RPC needs adversarial tests for cross-project IDs, role changes, malformed values, and unauthenticated calls.
 
-## Recommendation for the next design review
+## Recommended path — Option A, with a bounded hybrid
 
-Compare both approaches against all six writer call sites. Prefer a narrowly scoped server-controlled write path that removes authenticated direct INSERT without weakening current project-role boundaries. Do not choose a hybrid until each writer's trust boundary and transactional behaviour are documented.
+The preferred design is **database-triggered audit writes for the four SECURITY INVOKER resource-creation operations**, while retaining the two SECURITY DEFINER curation/release writers after their function ownership and authorization checks are independently reviewed.
+
+This is a design decision for the next migration review, not permission to deploy. It preserves the existing invoker/RLS boundary for resource creation and moves audit provenance to trusted database code.
+
+### Trigger contract
+
+Install one narrowly scoped trigger function for INSERT events on:
+
+| Source table | Actor derived from row | Project | Fixed event | Safe details only |
+|---|---|---|---|---|
+| `research_projects` | `NEW.owner_id` | `NEW.id` | `project.created` | `research_area` |
+| `research_datasets` | `NEW.created_by` | `NEW.project_id` | `dataset.registered` | `modality`, `source_type`, `consent_basis` |
+| `research_experiments` | `NEW.created_by` | `NEW.project_id` | `experiment.created` | `status` |
+| `research_consents` | `NEW.created_by` | `NEW.project_id` | `consent.recorded` | `consent_status`, `language` |
+
+The function must:
+
+- Run as a tightly controlled SECURITY DEFINER trigger function with `SET search_path = ''`; schema-qualify every relation and helper.
+- Derive the request actor from `auth.uid()` and reject null actors or a mismatch with the row's trusted `owner_id`/`created_by` value.
+- Derive project and resource IDs from `NEW`; do not accept action, actor, project, resource, or details from caller input.
+- Use a fixed table-to-event mapping and an explicit safe-details allowlist. Do not copy participant codes, clinical notes, labels, image paths, tokens, or patient data.
+- Be installed as an AFTER INSERT trigger, so the resource write and audit row commit or roll back in the same transaction.
+- Live in a non-exposed schema where the staging API configuration permits it. Revoke function execution from `PUBLIC`, `anon`, and `authenticated` after trigger creation; verify it is not callable through the Data API.
+- Reject unsupported trigger tables rather than silently writing a generic event.
+
+Replace the four SECURITY INVOKER RPC definitions in the forward migration so they no longer insert audit rows themselves. Their resource INSERTs remain SECURITY INVOKER and continue to be governed by existing RLS. The triggers then produce exactly one audit event for each resource insert, including inserts that do not originate from those RPCs.
+
+### Forward-only migration sequence
+
+1. Reconcile the sanitized staging schema and migration history before authoring SQL. The tracked history has conflicting `CREATE TABLE IF NOT EXISTS` definitions for `research_audit_logs` (including `resource_id` type and nullability differences). The migration must target the reconciled deployed shape, not assume either historical definition won.
+2. Generate the migration with `supabase migration new` in the local repository after that reconciliation. Do not hand-invent a timestamped migration filename or edit historical migrations.
+3. Create the private trigger function, add the four AFTER INSERT triggers, and replace the four invoker RPC definitions without their direct audit INSERT statements.
+4. Drop both permissive policies: `research_audit_insert_actor` and `owners write research audit logs`. Revoke direct INSERT privileges from `PUBLIC`, `anon`, and `authenticated`; retain only the intended audit SELECT policy and append-only protections.
+5. Retain `curate_dataset_item` and `create_dataset_release` only after confirming their actual owner, SECURITY DEFINER status, fixed search path, explicit caller/role/resource checks, and restricted EXECUTE grants. Their database-owner writes must remain atomic with their curation/release records.
+6. Run local migration replay and SQL lint/advisors only against a reconciled disposable local database, then apply to disposable staging and run the strict staging workflow. No production or remote project is in scope.
+
+**Important schema blocker:** the two earliest research migrations both create `research_audit_logs` with materially different column definitions, and the later file uses `CREATE TABLE IF NOT EXISTS`. Until the actual staging table definition, constraints, grants, policy list, function owners, and migration history are exported and reconciled, a deployable migration cannot be safely generated. The draft must not guess the `resource_id` type.
+
+### Rollback and operational considerations
+
+- A rollback must restore a known-good set of the four RPC definitions, triggers, function privileges, audit INSERT grants, and policies as one reviewed operation. Do not restore the permissive member policy as a quick fix.
+- Before cutover, verify no other tracked or deployed function writes to `research_audit_logs` beyond the six inventoried call sites.
+- Verify one-and-only-one event for each successful resource operation and zero resource/audit rows after a rejected transaction.
+- Preserve the two controlled SECURITY DEFINER writers only if their function owners and role checks pass staging review. A SECURITY DEFINER declaration alone is not proof of safety.
+
 
 ## Acceptance tests before a migration can be approved
 
 - Project member direct INSERT with their own actor ID is denied.
 - Unrelated authenticated user direct INSERT with `project_id = NULL` is denied.
 - Unauthenticated direct INSERT is denied.
-- Owner and PI dataset registration succeeds and creates exactly one corresponding audit row.
-- Owner and PI experiment creation succeeds and creates exactly one corresponding audit row.
-- Owner and PI consent recording succeeds and creates exactly one corresponding audit row.
+- Owner project creation and owner/PI dataset registration, experiment creation, and consent recording each succeed and create exactly one corresponding audit row (no missing or duplicate events).
+- The trigger derives actor/project/resource identity from the authenticated request and inserted row; mismatched or missing actors are rejected.
+- Project member, unrelated authenticated user, and unauthenticated direct INSERT attempts are denied.
 - Failed resource writes create neither a resource row nor an audit row.
 - Curation and release operations retain their existing authorization checks and create exactly one corresponding audit row.
 - Cross-project and mismatched resource identifiers are rejected.

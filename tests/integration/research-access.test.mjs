@@ -601,6 +601,89 @@ test("principal investigator can read project experiment and consent metadata", 
   assert.equal(visibleConsent?.id, consent.id, "PI should read consent metadata in a managed project");
 });
 
+test("governed project, dataset, experiment and consent inserts create exactly one audit event", {
+  skip: !piManagementEnabled ? "Set the dedicated staging PI project/dataset IDs and base authorization fixtures." : false,
+}, async () => {
+  const { owner, pi } = await assertPiFixture();
+  const [{ data: ownerAuth, error: ownerAuthError }, { data: piAuth, error: piAuthError }] =
+    await Promise.all([owner.auth.getUser(), pi.auth.getUser()]);
+  assert.equal(ownerAuthError, null);
+  assert.equal(piAuthError, null);
+  assert.ok(ownerAuth.user?.id);
+  assert.ok(piAuth.user?.id);
+
+  async function assertOneAuditEvent({ projectId, actorId, action, resourceType, resourceId }) {
+    const { data, error } = await owner.from("research_audit_logs")
+      .select("id,actor_id,project_id,action,resource_type,resource_id")
+      .eq("project_id", projectId)
+      .eq("actor_id", actorId)
+      .eq("action", action)
+      .eq("resource_type", resourceType)
+      .eq("resource_id", resourceId);
+    assert.equal(error, null, `Owner could not verify ${action} audit event: ${error?.message}`);
+    assert.equal(data?.length, 1, `Expected exactly one ${action} audit event for ${resourceId}`);
+    assert.equal(data[0].actor_id, actorId);
+    assert.equal(data[0].project_id, projectId);
+  }
+
+  const suffix = `audit_${Date.now()}_${ownerAuth.user.id.slice(0, 8)}`;
+  const { data: project, error: projectError } = await owner.rpc("create_research_project_with_audit", {
+    p_name: `Synthetic audit project ${suffix}`,
+    p_description: "Synthetic staging fixture; no patient data.",
+    p_research_area: "oral_health",
+  });
+  assert.equal(projectError, null, `Owner project creation failed: ${projectError?.message}`);
+  assert.ok(project?.id);
+  assert.equal(project.owner_id, ownerAuth.user.id);
+  await assertOneAuditEvent({
+    projectId: project.id, actorId: ownerAuth.user.id,
+    action: "project.created", resourceType: "research_project", resourceId: project.id,
+  });
+
+  const { data: dataset, error: datasetError } = await pi.rpc("register_research_dataset_with_audit", {
+    p_project_id: piManagementProject,
+    p_name: `Synthetic audit dataset ${suffix}`,
+    p_description: "Synthetic staging fixture; no patient data.",
+    p_modality: "other",
+    p_source_type: "synthetic",
+    p_consent_basis: "synthetic_data",
+    p_license: null,
+    p_record_count: 0,
+  });
+  assert.equal(datasetError, null, `PI dataset registration failed: ${datasetError?.message}`);
+  assert.ok(dataset?.id);
+  await assertOneAuditEvent({
+    projectId: piManagementProject, actorId: piAuth.user.id,
+    action: "dataset.registered", resourceType: "research_dataset", resourceId: dataset.id,
+  });
+
+  const { data: experiment, error: experimentError } = await pi.rpc("create_research_experiment_with_audit", {
+    p_project_id: piManagementProject, p_dataset_id: dataset.id,
+    p_name: `Synthetic audit experiment ${suffix}`,
+    p_hypothesis: "Synthetic staging assertion only.",
+    p_method: "No patient data.",
+    p_model_version: null, p_status: "planned", p_metrics: {}, p_notes: "Synthetic only.",
+  });
+  assert.equal(experimentError, null, `PI experiment creation failed: ${experimentError?.message}`);
+  assert.ok(experiment?.id);
+  await assertOneAuditEvent({
+    projectId: piManagementProject, actorId: piAuth.user.id,
+    action: "experiment.created", resourceType: "research_experiment", resourceId: experiment.id,
+  });
+
+  const { data: consent, error: consentError } = await pi.rpc("record_research_consent_with_audit", {
+    p_project_id: piManagementProject, p_participant_code: `syn_${suffix}`,
+    p_consent_status: "pending", p_consent_version: "staging-synthetic-v1",
+    p_language: "en", p_consented_at: null, p_withdrawn_at: null,
+  });
+  assert.equal(consentError, null, `PI consent metadata creation failed: ${consentError?.message}`);
+  assert.ok(consent?.id);
+  await assertOneAuditEvent({
+    projectId: piManagementProject, actorId: piAuth.user.id,
+    action: "consent.recorded", resourceType: "research_consent", resourceId: consent.id,
+  });
+});
+
 test("project members cannot directly manufacture audit log entries", {
   skip: !piManagementEnabled ? "Set the dedicated staging PI project/dataset IDs and base authorization fixtures." : false,
 }, async () => {
@@ -632,6 +715,19 @@ test("project members cannot directly manufacture audit log entries", {
     details: { synthetic_only: true },
   });
   assert.ok(orphanInsertError, "Unrelated authenticated users must not create unscoped audit rows");
+
+  const anonymous = createClient(env.JINOX_TEST_SUPABASE_URL, env.JINOX_TEST_SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { error: anonymousInsertError } = await anonymous.from("research_audit_logs").insert({
+    project_id: null,
+    actor_id: auth.user.id,
+    action: "staging.anonymous_insert_probe",
+    resource_type: "staging_authorization_test",
+    resource_id: `synthetic_anonymous_audit_${Date.now()}`,
+    details: { synthetic_only: true },
+  });
+  assert.ok(anonymousInsertError, "Unauthenticated clients must not create audit rows");
 });
 test("principal investigator can register an audited dataset", {
   skip: !piManagementEnabled ? "Set the dedicated staging PI project/dataset IDs and base authorization fixtures." : false,

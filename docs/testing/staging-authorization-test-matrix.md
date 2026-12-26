@@ -25,7 +25,7 @@ Keep identities distinct when a test depends on separation of duties. A reviewer
 | Project metadata | Member can view own project | Non-member cannot read project metadata |
 | Dataset metadata | Member can view datasets in own project | Cross-project dataset reads denied |
 | Experiments and consent metadata | Project members can read experiment metadata; owner and PI can read consent metadata | Unrelated users cannot read either; researcher/reviewer/viewer cannot read restricted consent metadata |
-| Audit records | Owner/PI can read project audit logs; governed RPCs append their matching audit row atomically | Direct member insert should be rejected; current source still allows self-attributed member inserts, so audit provenance is not yet trustworthy |
+| Audit records | Owner/PI can read project audit logs; trigger-backed project/dataset/experiment/consent inserts and controlled curation/release RPCs append exactly one matching event atomically | Project member, unrelated authenticated user, and anonymous direct INSERT are denied; actor/project/resource mismatches and missing audit events are rejected |
 | Clinical case | Owner creates and reads own case | Another user cannot read, alter, or delete it |
 | Asset intake | Owner uploads asset to own open case with consent/waiver | No consent, closed case, wrong owner, or client-set approval state rejected |
 | Storage | Owner accesses own authorized object | Other user and unrelated project access denied |
@@ -76,3 +76,8 @@ The owner-membership invariant test is gated behind `JINOX_TEST_OWNER_GUARD_ENAB
 
 ## Release gate
 Do not declare staging authorization validated until every required case has a recorded result. Any unexpected allow, state change after a denied operation, or unexplained skip is a blocker. This matrix does not replace migration reconciliation or schema verification.
+
+
+## Proposed audit-trigger verification
+
+The preferred remediation design is a narrowly scoped AFTER INSERT trigger for `research_projects`, `research_datasets`, `research_experiments`, and `research_consents`. It derives the actor from `auth.uid()`, verifies it matches the row's owner/creator field, and writes a fixed event with an allowlisted metadata payload. The four SECURITY INVOKER RPCs must stop writing their own audit rows to prevent duplicates. The curation and release SECURITY DEFINER writers remain separately reviewed and tested. This is a proposal only; no migration has been generated or applied. The staging test suite now checks exactly one audit event for each of the four resource operations and includes an unauthenticated direct-insert denial probe.
