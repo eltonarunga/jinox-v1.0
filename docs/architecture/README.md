@@ -159,3 +159,8 @@ The evaluation specification defines the staged path from synthetic engineering 
 ## 12. Synthetic evaluation metadata contract
 
 Stage 0 now has offline validators and synthetic fixtures for dataset releases, deterministic subject-grouped split generation, and evaluation-run lineage. Split manifests receive canonical checksums; dataset/source bytes are not verified. The contract does not persist metadata, run models, or authorize real-data use. See [synthetic evaluation metadata contract](synthetic-evaluation-contract.md).
+
+
+## 13. Evaluation registry schema and RLS proposal
+
+The proposed persistent evaluation registry is a separate design phase from the implemented synthetic-only metadata validators and split generator. It documents the existing dataset-release boundary, proposed protocol/split/run tables, held-out test-set access controls, role separation, RPC/RLS requirements, and the migration-baseline gates. It is a source-only proposal; no SQL migration or remote database change is included. See [evaluation registry schema and RLS proposal](../database/evaluation-registry-schema-and-rls-proposal.md).
