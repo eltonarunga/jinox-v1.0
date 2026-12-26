@@ -8,6 +8,9 @@ This backlog is organized around JinoX's AI data operations business: collect, c
 
 ## Working agreements
 
+> **MVP release control:** Use [docs/release/multi-user-mvp-readiness.md](docs/release/multi-user-mvp-readiness.md) as the canonical multi-user release checklist and evidence register. Coding agents must map work to its gates and must not mark items verified without passing evidence.
+
+
 - Do not ingest real patient data until legal basis, ethics/consent, privacy, storage, access, and incident controls are verified for the project.
 - Use synthetic data and dedicated staging accounts for tests.
 - A task is complete only when acceptance criteria and verification evidence are satisfied.
