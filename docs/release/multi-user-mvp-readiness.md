@@ -126,7 +126,7 @@ The following foundations are recorded as implemented in the repository history,
 
 ### Identity and role model found in source
 
-The repository has two distinct role layers. Do not collapse them into one permission list. A further source-level risk needs explicit testing: the membership migration permits an owner to delete membership rows while they are an owner, and no last-owner/self-removal guard was found in the reviewed membership migrations. If the only owner removes themselves, the project may become orphaned because subsequent membership-management policies require an existing owner membership. Treat this as a potential authorization/availability defect, not as a confirmed deployed exploit, until reproduced in disposable staging.
+The repository has two distinct role layers. Do not collapse them into one permission list. A further source-level risk needs explicit testing: the membership migration permits an owner to delete membership rows while they are an owner, and no last-owner/self-removal guard was found in the reviewed membership migrations. If the project creator removes their own owner membership, project-role helpers and membership-management policies can stop recognizing that creator as an owner, potentially stranding membership administration. Older `owner_id`-based policies still exist on some project tables, so this is not evidence that every project operation becomes inaccessible. Treat it as a source-level authorization/availability defect, not as a confirmed deployed exploit, until reproduced in disposable staging.
 
 | Layer | Values found in source | Intended scope |
 |---|---|---|
@@ -134,6 +134,10 @@ The repository has two distinct role layers. Do not collapse them into one permi
 | Project membership role | `owner`, `principal_investigator`, `researcher`, `reviewer`, `viewer` | Access to one research project and its governed resources |
 
 A global `researcher` profile is not, by itself, proof of membership in a project. A `clinician` profile is not a project role or professional credential verification. The global `admin` role is separate from project ownership. Project owners can manage membership; principal investigators are included in the project-management helper for selected operations but the membership RLS policies reserve add/change/remove operations to owners.
+
+**Complete migration-chain correction:** The initial `20261026_secure_research_mvp.sql` migration creates project-member experiment reads and owner/PI manager policies for experiment creation, consent access, and audit insertion. The later `20261027000000_research_workspace.sql` adds owner-scoped `FOR ALL` policies without dropping the earlier policies. Because permissive RLS policies are OR-combined, the later policies do not narrow the earlier owner/PI/member permissions. The tracked source therefore supports PI dataset registration, experiment create/read, and consent create/read; all project members can read experiment metadata. This is source-chain analysis only, not deployed-policy verification.
+
+**Audit integrity gap:** `research_audit_insert_actor` still permits any authenticated project member to insert arbitrary self-attributed audit rows (and allows null-project rows). The later owner-only insert policy does not narrow it because policies are OR-combined and the earlier policy is not dropped. This means audit logs are not yet reliable provenance for governed events. A direct-insert denial test has been added, but it is expected to fail against the current source until the audit-write architecture and policy are redesigned. A design-only proposal inventories all six tracked writers and compares trigger-based and SECURITY DEFINER approaches: [audit-log integrity remediation](../security/audit-log-integrity-remediation.md). No RLS changes are included or authorized.
 
 ### Source findings
 
@@ -144,10 +148,13 @@ A global `researcher` profile is not, by itself, proof of membership in a projec
 | Research API identity | `lib/research-auth.ts` validates the bearer token with `auth.getUser(token)` and reuses that JWT for RLS queries | Implemented — unverified | Live endpoint tests for missing, invalid, expired and revoked tokens; every RPC's deployed authorization |
 | Project membership | `20261028205400_annotation_assignment_access.sql` defines membership roles and owner-only membership mutation policies; `20261224002000_harden_project_membership_rls.sql` removes permissive legacy policies | Implemented — unverified | Deployed policy state, positive owner add/change/remove tests, cross-project denial and revocation timing |
 | Global profile roles | `20261028001000_profiles_roles_admin.sql` defaults new profiles to `member`, limits profile reads/updates with RLS, and guards role changes with a trigger | Implemented — unverified | Deployed trigger/policy behaviour, admin bootstrap state, role-change auditability and self-demotion recovery |
-| Sign-out | `components/site-navigation.tsx` calls `signOut({ scope: "local" })` | Implemented — unverified | Confirm local sign-out clears the current browser session; separately define and test what revokes other sessions |
+| Sign-out | `components/site-navigation.tsx` calls `signOut({ scope: "local" })` | Implemented — unverified | Local scope signs out only the current browser session; other device sessions remain active. Refresh-token revocation is best-effort for local scope, and already-issued access JWTs remain valid until expiry. Verify these semantics and define any separate global-revocation requirement in staging |
 | Public routes and APIs | `/`, `/login`, `/privacy`, `/terms` are public; `/api/research/*` performs bearer validation; county/environment summary endpoints are unauthenticated read paths | Implemented — unverified | Confirm public datasets contain only approved public information and deployed RLS prevents private data exposure |
+| Audit log integrity | `research_audit_insert_actor` permits member-attributed inserts and unscoped inserts; later owner-only policy does not narrow it | Source-level security gap — remediation required | Approve an audit-writer architecture that preserves atomic RPCs while blocking arbitrary direct writes; verify in staging |
 
 The root overview at `/` is public in middleware and currently renders navigation/workflow descriptions rather than user-specific project records. Do not treat the public overview as a private workspace page.
+
+**Session semantics:** The current navigation uses Supabase local sign-out. That clears the current browser session but does not sign out other devices. Supabase documents local refresh-token revocation as best-effort; access tokens already issued remain valid until their `exp` time. This is not necessarily a defect, but the product must document it and staging tests must distinguish refresh-token revocation from access-token expiry. Project membership removal should still be tested against live RLS checks, not inferred from JWT revocation.
 
 ### Gate A test coverage gaps identified
 
@@ -156,9 +163,10 @@ The checked-in staging suite `tests/integration/research-access.test.mjs` includ
 The following Gate A acceptance evidence is still missing or not established by source review:
 
 - Two independent users authenticating concurrently and being unable to cross-read or infer each other's private project resources.
-- Positive owner membership add/change/remove operations, paired with negative tests for every non-owner role; explicit tests that prevent the final owner from demoting or removing themselves and verify recovery/transfer of ownership.
-- Session refresh, expiry, revoked-token rejection, and post-removal access behaviour, including the documented effect of already-issued signed URLs.
+- Positive owner membership add/change/remove operations, paired with negative tests for every non-owner role; explicit tests that prevent the canonical project creator from demoting or removing their owner membership; a separate ownership-transfer workflow must be designed before creator transfer is supported.
+- Session refresh, expiry, local sign-out, other-device session persistence, access-token expiry after refresh-token revocation, and post-membership-removal access behaviour, including the documented effect of already-issued signed URLs.
 - A complete endpoint/RPC role matrix for owner, principal investigator, researcher, reviewer, viewer, global admin and unrelated user.
+- A reviewed audit-writer architecture and verified policy alignment: current source permits project members to insert arbitrary self-attributed audit rows and permits any authenticated user to insert unscoped audit rows.
 - A verified staging run with the full fixture set and zero skipped required tests.
 - A confirmed deployed schema/migration inventory and RLS policy state for the staging project.
 
@@ -168,7 +176,7 @@ The dedicated workflow `.github/workflows/staging-integration.yml` requires a la
 
 1. Obtain and review a sanitized staging migration-history export and schema snapshot; preserve the existing migration replay hold until legacy dependencies are reconciled.
 2. Provision dedicated synthetic staging identities for owner, principal investigator, researcher, reviewer, viewer, global admin, and unrelated user, plus disposable project/dataset/asset fixtures.
-3. Review and address the potential last-owner/self-removal invariant before release; extend the staging suite to cover positive owner membership operations, denial of final-owner demotion/removal, concurrent user isolation, session expiry/revocation, and the full endpoint/RPC role matrix.
+3. Generate a forward-only canonical-owner safeguard with `supabase migration new` after staging schema/migration-history reconciliation; the regression test remains gated until the trigger is installed. Review [the audit-log integrity proposal](../security/audit-log-integrity-remediation.md), choose a server-controlled audit-write path that preserves atomic operations, then implement and verify the migration. Extend staging tests for direct table/RPC paths, concurrent user isolation, session expiry/revocation, and the full endpoint/RPC role matrix.
 4. Run the strict `jinox-staging` workflow and record the exact run, test count, skipped count, identities/roles, and outcome.
 5. Only then update the relevant Gate A checkboxes and status to `Verified`.
 
@@ -182,6 +190,11 @@ Update this table whenever a checklist item changes status.
 |---|---|---|---|---|---|---|
 | 2026-12-26 | Initial baseline recorded | In progress | main at recorded baseline | Source/history review only | Staging schema, RLS and multi-user tests not verified | Begin Gate A and obtain sanitized staging evidence |
 | 2026-12-26 | Gate A identity and access source audit | In progress | `f8bfb362d438580245a292f335526ede056edbca`; audit PR pending | GitHub source review only; no staging identities used | OAuth, middleware, bearer-token helper, role layers, membership policies and staging test definitions inspected. Implementation is not deployment verification; session lifecycle, positive owner membership operations, complete role matrix and cross-user staging isolation remain unverified. | Reconcile staging schema/migration history, provision synthetic fixtures, extend and run strict staging tests |
+
+
+| 2026-12-26 | Gate A canonical owner-membership invariant | In progress | `fix/project-owner-membership-invariant` | Source audit and regression test added; no staging fixture or remote database used | Added a strict staging test proving the canonical project creator cannot delete or demote their owner membership. The forward-only SQL migration is deliberately deferred: the Supabase CLI is unavailable in this execution environment, and the deployed migration history/schema remains unreconciled. No SQL migration has been committed or applied. | Generate the migration with `supabase migration new` in the local project environment after schema reconciliation; provision `JINOX_TEST_OWNER_INVARIANT_PROJECT_ID`, apply only to disposable staging, then run strict workflow |
+| 2026-12-26 | Gate A PI authorization matrix review | In progress | `fix/project-owner-membership-invariant` | Source review; PI test fixtures added but no staging users or DB used | Reviewed the complete tracked migration chain and corrected the effective role matrix: PI can register datasets and manage experiments/consents; all project members can read experiment metadata. Identified a separate audit-integrity gap: any project member can insert self-attributed audit rows, and any authenticated user can insert unscoped rows. Added staging assertions for both direct-write paths. The owner-invariant test is gated and skipped until a trigger migration is installed. Direct audit-insert denial is expected to fail against current source; no RLS migration is included. | Obtain explicit decision on PI scope; reconcile staging schema; then apply/test an approved policy migration in disposable staging |
+| 2026-12-26 | Gate A session lifecycle source review | In progress | `fix/project-owner-membership-invariant` | Source and current Supabase documentation review; no staging session was exercised | Current sign-out explicitly uses local scope. Other device sessions remain active; local refresh-token revocation is best-effort; issued access JWTs remain valid until expiry. This is a documented session model, not proof of revocation behaviour in the deployed project. | Add browser/staging coverage for local sign-out, refresh, expiry, other-session persistence and access after membership removal |
 
 ## 7. Session handoff protocol
 

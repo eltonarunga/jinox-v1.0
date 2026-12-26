@@ -50,6 +50,21 @@ baseTest("unrelated user cannot read project or dataset metadata", async () => {
   assert.equal(await visibleRow(env.JINOX_TEST_UNRELATED_TOKEN, "research_datasets", "id", env.JINOX_TEST_DATASET_ID), false);
 });
 
+test("global administrator does not inherit research-project membership", {
+  skip: !env.JINOX_TEST_ASSET_REVIEW_ADMIN_TOKEN ? "Set the dedicated global-admin staging token." : false,
+}, async () => {
+  const admin = clientFor(env.JINOX_TEST_ASSET_REVIEW_ADMIN_TOKEN);
+  const { data: auth, error: authError } = await admin.auth.getUser();
+  assert.equal(authError, null);
+  assert.ok(auth.user?.id);
+  const { data: profile, error: profileError } = await admin.from("profiles")
+    .select("role").eq("id", auth.user.id).single();
+  assert.equal(profileError, null);
+  assert.equal(profile.role, "admin", "The fixture must be a global administrator");
+  assert.equal(await visibleRow(env.JINOX_TEST_ASSET_REVIEW_ADMIN_TOKEN, "research_projects", "id", env.JINOX_TEST_PROJECT_ID), false,
+    "Global admin must not bypass project membership for research data");
+});
+
 
 const membershipAdminEnabled = baseEnabled && Boolean(env.JINOX_TEST_PRINCIPAL_INVESTIGATOR_TOKEN);
 test("principal investigators cannot promote themselves or manage project membership", {
@@ -504,12 +519,370 @@ test("curation is role-gated, eligibility-checked and append-only; release manif
   assert.ok(curationDelete, "Curation history must not be deletable by authenticated clients");
 });
 
+
+
+
+const piManagementProject = env.JINOX_TEST_PI_MANAGEMENT_PROJECT_ID;
+const piManagementDataset = env.JINOX_TEST_PI_MANAGEMENT_DATASET_ID;
+const piManagementEnabled = baseEnabled
+  && Boolean(env.JINOX_TEST_PRINCIPAL_INVESTIGATOR_TOKEN)
+  && Boolean(piManagementProject)
+  && Boolean(piManagementDataset);
+
+async function assertPiFixture() {
+  const owner = clientFor(env.JINOX_TEST_OWNER_TOKEN);
+  const pi = clientFor(env.JINOX_TEST_PRINCIPAL_INVESTIGATOR_TOKEN);
+  const [{ data: ownerAuth, error: ownerAuthError }, { data: piAuth, error: piAuthError }] =
+    await Promise.all([owner.auth.getUser(), pi.auth.getUser()]);
+  assert.equal(ownerAuthError, null);
+  assert.equal(piAuthError, null);
+  assert.ok(ownerAuth.user?.id);
+  assert.ok(piAuth.user?.id);
+  assert.notEqual(ownerAuth.user.id, piAuth.user.id, "Owner and PI fixtures must be distinct identities");
+
+  const { data: project, error: projectError } = await pi.from("research_projects")
+    .select("id,owner_id").eq("id", piManagementProject).single();
+  assert.equal(projectError, null, "PI must be able to read their own project metadata");
+  assert.equal(project.owner_id, ownerAuth.user.id, "Dedicated PI fixture project must belong to the owner test identity");
+  assert.notEqual(project.owner_id, piAuth.user.id, "PI fixture must not accidentally be owned by the PI");
+
+  const expectedMemberships = [];
+  for (const [token, expectedRole] of [
+    [env.JINOX_TEST_PRINCIPAL_INVESTIGATOR_TOKEN, "principal_investigator"],
+    [env.JINOX_TEST_RESEARCHER_TOKEN, "researcher"],
+    [env.JINOX_TEST_REVIEWER_TOKEN, "reviewer"],
+    [env.JINOX_TEST_VIEWER_TOKEN, "viewer"],
+  ]) {
+    const { data: roleUser, error: roleAuthError } = await clientFor(token).auth.getUser();
+    assert.equal(roleAuthError, null);
+    assert.ok(roleUser.user?.id);
+    expectedMemberships.push([roleUser.user.id, expectedRole]);
+  }
+  for (const [userId, expectedRole] of expectedMemberships) {
+    const { data: membership, error: membershipError } = await pi.from("research_project_members")
+      .select("role").eq("project_id", piManagementProject).eq("user_id", userId).single();
+    assert.equal(membershipError, null, `Staging fixture user ${userId} must be a project member`);
+    assert.equal(membership.role, expectedRole, `Staging fixture user ${userId} must have role ${expectedRole}`);
+  }
+
+  const { data: dataset, error: datasetError } = await pi.from("research_datasets")
+    .select("id,project_id").eq("id", piManagementDataset).single();
+  assert.equal(datasetError, null);
+  assert.equal(dataset.project_id, piManagementProject, "PI fixture dataset must belong to the PI fixture project");
+  return { owner, pi };
+}
+
+test("principal investigator can read project experiment and consent metadata", {
+  skip: !piManagementEnabled ? "Set the dedicated staging PI project/dataset IDs and base authorization fixtures." : false,
+}, async () => {
+  const { owner, pi } = await assertPiFixture();
+  const suffix = Date.now().toString();
+  const { data: experiment, error: experimentCreateError } = await owner.rpc("create_research_experiment_with_audit", {
+    p_project_id: piManagementProject, p_dataset_id: piManagementDataset,
+    p_name: `PI read fixture ${suffix}`, p_hypothesis: "Synthetic authorization test only.",
+    p_method: "Synthetic staging fixture.", p_model_version: null, p_status: "planned",
+    p_metrics: {}, p_notes: "No patient data.",
+  });
+  assert.equal(experimentCreateError, null, `Owner could not create PI read fixture: ${experimentCreateError?.message}`);
+  const { data: consent, error: consentCreateError } = await owner.rpc("record_research_consent_with_audit", {
+    p_project_id: piManagementProject, p_participant_code: `synpi_${suffix}`,
+    p_consent_status: "pending", p_consent_version: "staging-synthetic-v1",
+    p_language: "en", p_consented_at: null, p_withdrawn_at: null,
+  });
+  assert.equal(consentCreateError, null, `Owner could not create PI read fixture: ${consentCreateError?.message}`);
+
+  const { data: visibleExperiment, error: experimentReadError } = await pi.from("research_experiments")
+    .select("id").eq("id", experiment.id).maybeSingle();
+  assert.equal(experimentReadError, null);
+  assert.equal(visibleExperiment?.id, experiment.id, "PI should read experiments in a managed project");
+  const { data: visibleConsent, error: consentReadError } = await pi.from("research_consents")
+    .select("id").eq("id", consent.id).maybeSingle();
+  assert.equal(consentReadError, null);
+  assert.equal(visibleConsent?.id, consent.id, "PI should read consent metadata in a managed project");
+});
+
+test("governed project, dataset, experiment and consent inserts create exactly one audit event", {
+  skip: !piManagementEnabled ? "Set the dedicated staging PI project/dataset IDs and base authorization fixtures." : false,
+}, async () => {
+  const { owner, pi } = await assertPiFixture();
+  const [{ data: ownerAuth, error: ownerAuthError }, { data: piAuth, error: piAuthError }] =
+    await Promise.all([owner.auth.getUser(), pi.auth.getUser()]);
+  assert.equal(ownerAuthError, null);
+  assert.equal(piAuthError, null);
+  assert.ok(ownerAuth.user?.id);
+  assert.ok(piAuth.user?.id);
+
+  async function assertOneAuditEvent({ projectId, actorId, action, resourceType, resourceId }) {
+    const { data, error } = await owner.from("research_audit_logs")
+      .select("id,actor_id,project_id,action,resource_type,resource_id")
+      .eq("project_id", projectId)
+      .eq("actor_id", actorId)
+      .eq("action", action)
+      .eq("resource_type", resourceType)
+      .eq("resource_id", resourceId);
+    assert.equal(error, null, `Owner could not verify ${action} audit event: ${error?.message}`);
+    assert.equal(data?.length, 1, `Expected exactly one ${action} audit event for ${resourceId}`);
+    assert.equal(data[0].actor_id, actorId);
+    assert.equal(data[0].project_id, projectId);
+  }
+
+  const suffix = `audit_${Date.now()}_${ownerAuth.user.id.slice(0, 8)}`;
+  const { data: project, error: projectError } = await owner.rpc("create_research_project_with_audit", {
+    p_name: `Synthetic audit project ${suffix}`,
+    p_description: "Synthetic staging fixture; no patient data.",
+    p_research_area: "oral_health",
+  });
+  assert.equal(projectError, null, `Owner project creation failed: ${projectError?.message}`);
+  assert.ok(project?.id);
+  assert.equal(project.owner_id, ownerAuth.user.id);
+  await assertOneAuditEvent({
+    projectId: project.id, actorId: ownerAuth.user.id,
+    action: "project.created", resourceType: "research_project", resourceId: project.id,
+  });
+
+  const { data: dataset, error: datasetError } = await pi.rpc("register_research_dataset_with_audit", {
+    p_project_id: piManagementProject,
+    p_name: `Synthetic audit dataset ${suffix}`,
+    p_description: "Synthetic staging fixture; no patient data.",
+    p_modality: "other",
+    p_source_type: "synthetic",
+    p_consent_basis: "synthetic_data",
+    p_license: null,
+    p_record_count: 0,
+  });
+  assert.equal(datasetError, null, `PI dataset registration failed: ${datasetError?.message}`);
+  assert.ok(dataset?.id);
+  await assertOneAuditEvent({
+    projectId: piManagementProject, actorId: piAuth.user.id,
+    action: "dataset.registered", resourceType: "research_dataset", resourceId: dataset.id,
+  });
+
+  const { data: experiment, error: experimentError } = await pi.rpc("create_research_experiment_with_audit", {
+    p_project_id: piManagementProject, p_dataset_id: dataset.id,
+    p_name: `Synthetic audit experiment ${suffix}`,
+    p_hypothesis: "Synthetic staging assertion only.",
+    p_method: "No patient data.",
+    p_model_version: null, p_status: "planned", p_metrics: {}, p_notes: "Synthetic only.",
+  });
+  assert.equal(experimentError, null, `PI experiment creation failed: ${experimentError?.message}`);
+  assert.ok(experiment?.id);
+  await assertOneAuditEvent({
+    projectId: piManagementProject, actorId: piAuth.user.id,
+    action: "experiment.created", resourceType: "research_experiment", resourceId: experiment.id,
+  });
+
+  const { data: consent, error: consentError } = await pi.rpc("record_research_consent_with_audit", {
+    p_project_id: piManagementProject, p_participant_code: `syn_${suffix}`,
+    p_consent_status: "pending", p_consent_version: "staging-synthetic-v1",
+    p_language: "en", p_consented_at: null, p_withdrawn_at: null,
+  });
+  assert.equal(consentError, null, `PI consent metadata creation failed: ${consentError?.message}`);
+  assert.ok(consent?.id);
+  await assertOneAuditEvent({
+    projectId: piManagementProject, actorId: piAuth.user.id,
+    action: "consent.recorded", resourceType: "research_consent", resourceId: consent.id,
+  });
+});
+
+test("project members cannot directly manufacture audit log entries", {
+  skip: !piManagementEnabled ? "Set the dedicated staging PI project/dataset IDs and base authorization fixtures." : false,
+}, async () => {
+  const { pi } = await assertPiFixture();
+  const { data: auth, error: authError } = await pi.auth.getUser();
+  assert.equal(authError, null);
+  assert.ok(auth.user?.id);
+  const marker = `synthetic_direct_audit_${Date.now()}_${auth.user.id.slice(0, 8)}`;
+  const { error } = await pi.from("research_audit_logs").insert({
+    project_id: piManagementProject,
+    actor_id: auth.user.id,
+    action: "staging.direct_insert_probe",
+    resource_type: "staging_authorization_test",
+    resource_id: marker,
+    details: { marker, synthetic_only: true },
+  });
+  assert.ok(error, "Audit rows must be written only by governed server-side operations, not arbitrary project members");
+
+  const unrelated = clientFor(env.JINOX_TEST_UNRELATED_TOKEN);
+  const { data: unrelatedAuth, error: unrelatedAuthError } = await unrelated.auth.getUser();
+  assert.equal(unrelatedAuthError, null);
+  assert.ok(unrelatedAuth.user?.id);
+  const { error: orphanInsertError } = await unrelated.from("research_audit_logs").insert({
+    project_id: null,
+    actor_id: unrelatedAuth.user.id,
+    action: "staging.orphan_insert_probe",
+    resource_type: "staging_authorization_test",
+    resource_id: `synthetic_orphan_audit_${Date.now()}`,
+    details: { synthetic_only: true },
+  });
+  assert.ok(orphanInsertError, "Unrelated authenticated users must not create unscoped audit rows");
+
+  const anonymous = createClient(env.JINOX_TEST_SUPABASE_URL, env.JINOX_TEST_SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { error: anonymousInsertError } = await anonymous.from("research_audit_logs").insert({
+    project_id: null,
+    actor_id: auth.user.id,
+    action: "staging.anonymous_insert_probe",
+    resource_type: "staging_authorization_test",
+    resource_id: `synthetic_anonymous_audit_${Date.now()}`,
+    details: { synthetic_only: true },
+  });
+  assert.ok(anonymousInsertError, "Unauthenticated clients must not create audit rows");
+});
+test("principal investigator can register an audited dataset", {
+  skip: !piManagementEnabled ? "Set the dedicated staging PI project/dataset IDs and base authorization fixtures." : false,
+}, async () => {
+  const { pi } = await assertPiFixture();
+  const suffix = Date.now().toString();
+  const { data: dataset, error } = await pi.rpc("register_research_dataset_with_audit", {
+    p_project_id: piManagementProject,
+    p_name: `PI dataset fixture ${suffix}`,
+    p_description: "Synthetic authorization test only.",
+    p_modality: "other",
+    p_source_type: "synthetic",
+    p_consent_basis: "synthetic_data",
+    p_license: null,
+    p_record_count: 0,
+  });
+  assert.equal(error, null, `PI should register a dataset and its audit row atomically: ${error?.message}`);
+  assert.ok(dataset?.id);
+  assert.equal(dataset.project_id, piManagementProject);
+  assert.equal(dataset.created_by, (await pi.auth.getUser()).data.user.id);
+});
+
+test("principal investigator can create audited experiment and consent records", {
+  skip: !piManagementEnabled ? "Set the dedicated staging PI project/dataset IDs and base authorization fixtures." : false,
+}, async () => {
+  const { pi } = await assertPiFixture();
+  const suffix = Date.now().toString();
+  const { data: experiment, error: experimentError } = await pi.rpc("create_research_experiment_with_audit", {
+    p_project_id: piManagementProject, p_dataset_id: piManagementDataset,
+    p_name: `PI create fixture ${suffix}`, p_hypothesis: "Synthetic authorization test only.",
+    p_method: "Synthetic staging fixture.", p_model_version: null, p_status: "planned",
+    p_metrics: {}, p_notes: "No patient data.",
+  });
+  assert.equal(experimentError, null, `PI should create a governed experiment: ${experimentError?.message}`);
+  assert.ok(experiment?.id);
+  const { data: consent, error: consentError } = await pi.rpc("record_research_consent_with_audit", {
+    p_project_id: piManagementProject, p_participant_code: `synpi_${suffix}`,
+    p_consent_status: "pending", p_consent_version: "staging-synthetic-v1",
+    p_language: "en", p_consented_at: null, p_withdrawn_at: null,
+  });
+  assert.equal(consentError, null, `PI should create governed consent metadata: ${consentError?.message}`);
+  assert.ok(consent?.id);
+});
+
+test("non-manager project roles cannot create dataset, experiment or consent governance records", {
+  skip: !piManagementEnabled ? "Set the dedicated staging PI project/dataset IDs and base authorization fixtures." : false,
+}, async () => {
+  await assertPiFixture();
+  const owner = clientFor(env.JINOX_TEST_OWNER_TOKEN);
+  for (const token of [env.JINOX_TEST_RESEARCHER_TOKEN, env.JINOX_TEST_REVIEWER_TOKEN, env.JINOX_TEST_VIEWER_TOKEN]) {
+    const client = clientFor(token);
+    const { data: auth, error: authError } = await client.auth.getUser();
+    assert.equal(authError, null);
+    assert.ok(auth.user?.id);
+    const suffix = `${Date.now()}_${auth.user.id.slice(0, 8)}`;
+    const datasetName = `Denied dataset fixture ${suffix}`;
+    const experimentName = `Denied role fixture ${suffix}`;
+    const participantCode = `deny_${suffix}`;
+    const { count: auditCountBefore, error: auditBeforeError } = await owner.from("research_audit_logs")
+      .select("id", { count: "exact", head: true })
+      .eq("project_id", piManagementProject).eq("actor_id", auth.user.id)
+      .in("action", ["dataset.registered", "experiment.created", "consent.recorded"]);
+    assert.equal(auditBeforeError, null);
+
+    const { error: datasetError } = await client.rpc("register_research_dataset_with_audit", {
+      p_project_id: piManagementProject,
+      p_name: datasetName,
+      p_description: "Synthetic negative test.",
+      p_modality: "other",
+      p_source_type: "synthetic",
+      p_consent_basis: "synthetic_data",
+      p_license: null,
+      p_record_count: 0,
+    });
+    assert.ok(datasetError, "Researcher/reviewer/viewer must not register project datasets");
+
+    const { error: experimentError } = await client.rpc("create_research_experiment_with_audit", {
+      p_project_id: piManagementProject, p_dataset_id: piManagementDataset,
+      p_name: experimentName, p_hypothesis: "Synthetic negative test.",
+      p_method: "Synthetic staging fixture.", p_model_version: null, p_status: "planned",
+      p_metrics: {}, p_notes: "No patient data.",
+    });
+    assert.ok(experimentError, "Non-manager roles must not create managed experiment records");
+    const { error: consentError } = await client.rpc("record_research_consent_with_audit", {
+      p_project_id: piManagementProject, p_participant_code: participantCode,
+      p_consent_status: "pending", p_consent_version: "staging-synthetic-v1",
+      p_language: "en", p_consented_at: null, p_withdrawn_at: null,
+    });
+    assert.ok(consentError, "Non-manager roles must not create consent governance records");
+
+    for (const [table, column, value] of [
+      ["research_datasets", "name", datasetName],
+      ["research_experiments", "name", experimentName],
+      ["research_consents", "participant_code", participantCode],
+    ]) {
+      const { data: rows, error: stateError } = await owner.from(table)
+        .select("id").eq("project_id", piManagementProject).eq(column, value);
+      assert.equal(stateError, null, `Owner could not verify rollback state for ${table}: ${stateError?.message}`);
+      assert.equal(rows.length, 0, `Denied ${table} RPC must not leave a partial row`);
+    }
+
+    const { count: auditCountAfter, error: auditAfterError } = await owner.from("research_audit_logs")
+      .select("id", { count: "exact", head: true })
+      .eq("project_id", piManagementProject).eq("actor_id", auth.user.id)
+      .in("action", ["dataset.registered", "experiment.created", "consent.recorded"]);
+    assert.equal(auditAfterError, null);
+    assert.equal(auditCountAfter, auditCountBefore, "Denied governance RPCs must not leave partial audit rows");
+  }
+});
+
+const ownerInvariantEnabled = baseEnabled && env.JINOX_TEST_OWNER_GUARD_ENABLED === "1" && Boolean(env.JINOX_TEST_OWNER_INVARIANT_PROJECT_ID);
+test("the canonical project creator cannot delete or demote their owner membership", {
+  skip: !ownerInvariantEnabled ? "Enable only after the owner-guard trigger migration is applied to disposable staging and the dedicated fixture is configured." : false,
+}, async () => {
+  const owner = clientFor(env.JINOX_TEST_OWNER_TOKEN);
+  const projectId = env.JINOX_TEST_OWNER_INVARIANT_PROJECT_ID;
+  const { data: auth, error: authError } = await owner.auth.getUser();
+  assert.equal(authError, null);
+  assert.ok(auth.user?.id);
+
+  const { data: project, error: projectError } = await owner.from("research_projects")
+    .select("owner_id").eq("id", projectId).single();
+  assert.equal(projectError, null);
+  assert.equal(project.owner_id, auth.user.id,
+    "The disposable fixture project must be owned by the configured owner identity");
+
+  const membershipQuery = () => owner.from("research_project_members")
+    .select("role").eq("project_id", projectId).eq("user_id", auth.user.id).single();
+  const { data: before, error: beforeError } = await membershipQuery();
+  assert.equal(beforeError, null);
+  assert.equal(before.role, "owner");
+
+  const { error: deleteError } = await owner.from("research_project_members")
+    .delete().eq("project_id", projectId).eq("user_id", auth.user.id);
+  assert.ok(deleteError, "The canonical project creator must not delete their owner membership");
+
+  const { error: demoteError } = await owner.from("research_project_members")
+    .update({ role: "researcher" })
+    .eq("project_id", projectId).eq("user_id", auth.user.id);
+  assert.ok(demoteError, "The canonical project creator must not demote their owner membership");
+
+  const { data: after, error: afterError } = await membershipQuery();
+  assert.equal(afterError, null);
+  assert.equal(after.role, "owner", "Rejected membership changes must leave the owner row intact");
+});
+
 // Optional strict mode for the dedicated staging workflow. Ordinary PR CI may skip
 // integration tests when staging fixtures are unavailable; strict staging must not.
 if (env.JINOX_REQUIRE_STAGING_TESTS === "1") {
   const strictRequired = [
     ...baseRequired,
     "JINOX_TEST_PRINCIPAL_INVESTIGATOR_TOKEN",
+    ...(env.JINOX_TEST_OWNER_GUARD_ENABLED === "1" ? ["JINOX_TEST_OWNER_INVARIANT_PROJECT_ID"] : []),
+    "JINOX_TEST_PI_MANAGEMENT_PROJECT_ID",
+    "JINOX_TEST_PI_MANAGEMENT_DATASET_ID",
     "JINOX_TEST_ASSIGNED_ITEM_ID",
     "JINOX_TEST_ASSIGNED_ASSET_ID",
     "JINOX_TEST_PENDING_ASSET_ID",
