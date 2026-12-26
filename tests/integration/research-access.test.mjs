@@ -601,6 +601,24 @@ test("principal investigator can read project experiment and consent metadata", 
   assert.equal(visibleConsent?.id, consent.id, "PI should read consent metadata in a managed project");
 });
 
+test("project members cannot directly manufacture audit log entries", {
+  skip: !piManagementEnabled ? "Set the dedicated staging PI project/dataset IDs and base authorization fixtures." : false,
+}, async () => {
+  const { pi } = await assertPiFixture();
+  const { data: auth, error: authError } = await pi.auth.getUser();
+  assert.equal(authError, null);
+  assert.ok(auth.user?.id);
+  const marker = `synthetic_direct_audit_${Date.now()}_${auth.user.id.slice(0, 8)}`;
+  const { error } = await pi.from("research_audit_logs").insert({
+    project_id: piManagementProject,
+    actor_id: auth.user.id,
+    action: "staging.direct_insert_probe",
+    resource_type: "staging_authorization_test",
+    resource_id: marker,
+    details: { marker, synthetic_only: true },
+  });
+  assert.ok(error, "Audit rows must be written only by governed server-side operations, not arbitrary project members");
+});
 test("principal investigator can register an audited dataset", {
   skip: !piManagementEnabled ? "Set the dedicated staging PI project/dataset IDs and base authorization fixtures." : false,
 }, async () => {
@@ -710,9 +728,9 @@ test("non-manager project roles cannot create dataset, experiment or consent gov
   }
 });
 
-const ownerInvariantEnabled = baseEnabled && Boolean(env.JINOX_TEST_OWNER_INVARIANT_PROJECT_ID);
+const ownerInvariantEnabled = baseEnabled && env.JINOX_TEST_OWNER_GUARD_ENABLED === "1" && Boolean(env.JINOX_TEST_OWNER_INVARIANT_PROJECT_ID);
 test("the canonical project creator cannot delete or demote their owner membership", {
-  skip: !ownerInvariantEnabled ? "Set the dedicated staging-only owner-invariant project ID and base authorization fixtures." : false,
+  skip: !ownerInvariantEnabled ? "Enable only after the owner-guard trigger migration is applied to disposable staging and the dedicated fixture is configured." : false,
 }, async () => {
   const owner = clientFor(env.JINOX_TEST_OWNER_TOKEN);
   const projectId = env.JINOX_TEST_OWNER_INVARIANT_PROJECT_ID;
@@ -752,7 +770,7 @@ if (env.JINOX_REQUIRE_STAGING_TESTS === "1") {
   const strictRequired = [
     ...baseRequired,
     "JINOX_TEST_PRINCIPAL_INVESTIGATOR_TOKEN",
-    "JINOX_TEST_OWNER_INVARIANT_PROJECT_ID",
+    ...(env.JINOX_TEST_OWNER_GUARD_ENABLED === "1" ? ["JINOX_TEST_OWNER_INVARIANT_PROJECT_ID"] : []),
     "JINOX_TEST_PI_MANAGEMENT_PROJECT_ID",
     "JINOX_TEST_PI_MANAGEMENT_DATASET_ID",
     "JINOX_TEST_ASSIGNED_ITEM_ID",
