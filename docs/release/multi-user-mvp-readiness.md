@@ -84,12 +84,12 @@ Never mark a task complete because a screen exists, a test was skipped, or an im
 - [ ] Unsupported workflow stages are labelled as planned/preparation-only, not presented as completed capabilities.
 
 ### Gate E — Engineering and operational readiness (P1)
-- [ ] Clean dependency install succeeds from the lockfile.
-- [ ] Unit tests pass.
-- [ ] Type checking passes.
-- [ ] Lint passes (known non-blocking warnings are documented).
-- [ ] Production build passes.
-- [ ] Dependency/security audit passes with critical/high findings failing CI.
+- [x] Clean dependency install succeeds from the lockfile.
+- [x] Unit tests pass.
+- [x] Type checking passes.
+- [x] Lint passes (known non-blocking warnings are documented).
+- [x] Production build passes.
+- [x] Dependency/security audit passes with critical/high findings failing CI.
 - [ ] Staging integration tests run and pass; skipped tests are reported as not run.
 - [ ] Production environment variables and deployment configuration are reviewed.
 - [ ] Monitoring, alerting, backup, restore, and incident response are exercised or have documented owners and runbooks.
@@ -190,11 +190,10 @@ Update this table whenever a checklist item changes status.
 |---|---|---|---|---|---|---|
 | 2026-12-26 | Initial baseline recorded | In progress | main at recorded baseline | Source/history review only | Staging schema, RLS and multi-user tests not verified | Begin Gate A and obtain sanitized staging evidence |
 | 2026-12-26 | Gate A identity and access source audit | In progress | `f8bfb362d438580245a292f335526ede056edbca`; audit PR pending | GitHub source review only; no staging identities used | OAuth, middleware, bearer-token helper, role layers, membership policies and staging test definitions inspected. Implementation is not deployment verification; session lifecycle, positive owner membership operations, complete role matrix and cross-user staging isolation remain unverified. | Reconcile staging schema/migration history, provision synthetic fixtures, extend and run strict staging tests |
-
-
 | 2026-12-26 | Gate A canonical owner-membership invariant | In progress | `fix/project-owner-membership-invariant` | Source audit and regression test added; no staging fixture or remote database used | Added a strict staging test proving the canonical project creator cannot delete or demote their owner membership. The forward-only SQL migration is deliberately deferred: the Supabase CLI is unavailable in this execution environment, and the deployed migration history/schema remains unreconciled. No SQL migration has been committed or applied. | Generate the migration with `supabase migration new` in the local project environment after schema reconciliation; provision `JINOX_TEST_OWNER_INVARIANT_PROJECT_ID`, apply only to disposable staging, then run strict workflow |
 | 2026-12-26 | Gate A PI authorization matrix review | In progress | `fix/project-owner-membership-invariant` | Source review; PI test fixtures added but no staging users or DB used | Reviewed the complete tracked migration chain and corrected the effective role matrix: PI can register datasets and manage experiments/consents; all project members can read experiment metadata. Identified a separate audit-integrity gap: any project member can insert self-attributed audit rows, and any authenticated user can insert unscoped rows. Added staging assertions for both direct-write paths. The owner-invariant test is gated and skipped until a trigger migration is installed. Direct audit-insert denial is expected to fail against current source; no RLS migration is included. | Obtain explicit decision on PI scope; reconcile staging schema; then apply/test an approved policy migration in disposable staging |
 | 2026-12-26 | Gate A session lifecycle source review | In progress | `fix/project-owner-membership-invariant` | Source and current Supabase documentation review; no staging session was exercised | Current sign-out explicitly uses local scope. Other device sessions remain active; local refresh-token revocation is best-effort; issued access JWTs remain valid until expiry. This is a documented session model, not proof of revocation behaviour in the deployed project. | Add browser/staging coverage for local sign-out, refresh, expiry, other-session persistence and access after membership removal |
+| 2026-12-26 | Gate E automated engineering checks | Partially verified | `9faf8ab4f7235ff52f3c3745aaa394666509a49f` / PR #160 | GitHub Actions CI Pipeline run [51970481605](https://github.com/eltonarunga/jinox-v1.0/actions/runs/51970481605) and Dependency Security Audit run [51970481597](https://github.com/eltonarunga/jinox-v1.0/actions/runs/51970481597); no staging identities used | Dependency install, unit tests, type check, lint, production build, and critical/high dependency audit completed successfully. Vercel preview status succeeded. The ordinary CI staging-authorization step is explicitly not run; this is not staging/RLS evidence. | Run the strict staging authorization workflow with all required disposable fixtures; separately complete operational, monitoring, recovery, and clean-session smoke-test evidence |
 
 ## 7. Session handoff protocol
 
