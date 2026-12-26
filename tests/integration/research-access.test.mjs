@@ -613,17 +613,19 @@ test("governed project, dataset, experiment and consent inserts create exactly o
   assert.ok(piAuth.user?.id);
 
   async function assertOneAuditEvent({ projectId, actorId, action, resourceType, resourceId }) {
+    // Count every event associated with this resource before checking its fields.
+    // Filtering by actor/action/project first could hide malformed duplicate rows.
     const { data, error } = await owner.from("research_audit_logs")
       .select("id,actor_id,project_id,action,resource_type,resource_id")
-      .eq("project_id", projectId)
-      .eq("actor_id", actorId)
-      .eq("action", action)
       .eq("resource_type", resourceType)
       .eq("resource_id", resourceId);
     assert.equal(error, null, `Owner could not verify ${action} audit event: ${error?.message}`);
-    assert.equal(data?.length, 1, `Expected exactly one ${action} audit event for ${resourceId}`);
+    assert.equal(data?.length, 1, `Expected exactly one audit row of any kind for resource ${resourceId}`);
     assert.equal(data[0].actor_id, actorId);
     assert.equal(data[0].project_id, projectId);
+    assert.equal(data[0].action, action);
+    assert.equal(data[0].resource_type, resourceType);
+    assert.equal(data[0].resource_id, resourceId);
   }
 
   const suffix = `audit_${Date.now()}_${ownerAuth.user.id.slice(0, 8)}`;
@@ -684,50 +686,65 @@ test("governed project, dataset, experiment and consent inserts create exactly o
   });
 });
 
-test("project members cannot directly manufacture audit log entries", {
-  skip: !piManagementEnabled ? "Set the dedicated staging PI project/dataset IDs and base authorization fixtures." : false,
+const auditInsertDenialEnabled = env.JINOX_TEST_AUDIT_INSERT_DENIALS_ENABLED === "1";
+const auditSchemaReconciled = env.JINOX_TEST_AUDIT_SCHEMA_RECONCILED === "1";
+const disposableStagingConfirmed = env.JINOX_TEST_DISPOSABLE_STAGING === "1";
+const auditInsertDenialReady = piManagementEnabled
+  && auditInsertDenialEnabled
+  && auditSchemaReconciled
+  && disposableStagingConfirmed;
+
+test("project members and anonymous users cannot directly manufacture audit log entries", {
+  skip: !auditInsertDenialReady
+    ? "Requires PI fixtures plus explicit schema-reconciled, disposable-staging audit probe flags."
+    : false,
 }, async () => {
+  // These are write probes. A policy regression could commit a forged row, so they
+  // may run only against a disposable staging database that will be reset afterward.
   const { pi } = await assertPiFixture();
-  const { data: auth, error: authError } = await pi.auth.getUser();
-  assert.equal(authError, null);
-  assert.ok(auth.user?.id);
-  const marker = `synthetic_direct_audit_${Date.now()}_${auth.user.id.slice(0, 8)}`;
-  const { error } = await pi.from("research_audit_logs").insert({
+  const { data: piAuth, error: piAuthError } = await pi.auth.getUser();
+  assert.equal(piAuthError, null);
+  assert.ok(piAuth.user?.id);
+
+  // Reuse a real dataset UUID as resource_id. It is valid for both the tracked UUID
+  // and text variants; the schema must still be reconciled before this test is enabled.
+  const probeResourceId = piManagementDataset;
+  const { error: memberInsertError } = await pi.from("research_audit_logs").insert({
     project_id: piManagementProject,
-    actor_id: auth.user.id,
+    actor_id: piAuth.user.id,
     action: "staging.direct_insert_probe",
-    resource_type: "staging_authorization_test",
-    resource_id: marker,
-    details: { marker, synthetic_only: true },
+    resource_type: "research_dataset",
+    resource_id: probeResourceId,
+    details: { synthetic_only: true, probe: "member" },
   });
-  assert.ok(error, "Audit rows must be written only by governed server-side operations, not arbitrary project members");
+  assert.ok(memberInsertError, "Project members must not insert audit rows directly");
 
   const unrelated = clientFor(env.JINOX_TEST_UNRELATED_TOKEN);
   const { data: unrelatedAuth, error: unrelatedAuthError } = await unrelated.auth.getUser();
   assert.equal(unrelatedAuthError, null);
   assert.ok(unrelatedAuth.user?.id);
-  const { error: orphanInsertError } = await unrelated.from("research_audit_logs").insert({
-    project_id: null,
+  const { error: unrelatedInsertError } = await unrelated.from("research_audit_logs").insert({
+    project_id: piManagementProject,
     actor_id: unrelatedAuth.user.id,
-    action: "staging.orphan_insert_probe",
-    resource_type: "staging_authorization_test",
-    resource_id: `synthetic_orphan_audit_${Date.now()}`,
-    details: { synthetic_only: true },
+    action: "staging.cross_project_insert_probe",
+    resource_type: "research_dataset",
+    resource_id: probeResourceId,
+    details: { synthetic_only: true, probe: "unrelated-user" },
   });
-  assert.ok(orphanInsertError, "Unrelated authenticated users must not create unscoped audit rows");
+  assert.ok(unrelatedInsertError, "Unrelated authenticated users must not insert project audit rows");
 
   const anonymous = createClient(env.JINOX_TEST_SUPABASE_URL, env.JINOX_TEST_SUPABASE_ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { error: anonymousInsertError } = await anonymous.from("research_audit_logs").insert({
-    project_id: null,
-    actor_id: auth.user.id,
+    project_id: piManagementProject,
+    actor_id: piAuth.user.id,
     action: "staging.anonymous_insert_probe",
-    resource_type: "staging_authorization_test",
-    resource_id: `synthetic_anonymous_audit_${Date.now()}`,
-    details: { synthetic_only: true },
+    resource_type: "research_dataset",
+    resource_id: probeResourceId,
+    details: { synthetic_only: true, probe: "anonymous" },
   });
-  assert.ok(anonymousInsertError, "Unauthenticated clients must not create audit rows");
+  assert.ok(anonymousInsertError, "Anonymous clients must not insert audit rows");
 });
 test("principal investigator can register an audited dataset", {
   skip: !piManagementEnabled ? "Set the dedicated staging PI project/dataset IDs and base authorization fixtures." : false,
@@ -883,6 +900,9 @@ if (env.JINOX_REQUIRE_STAGING_TESTS === "1") {
     ...(env.JINOX_TEST_OWNER_GUARD_ENABLED === "1" ? ["JINOX_TEST_OWNER_INVARIANT_PROJECT_ID"] : []),
     "JINOX_TEST_PI_MANAGEMENT_PROJECT_ID",
     "JINOX_TEST_PI_MANAGEMENT_DATASET_ID",
+    ...(env.JINOX_TEST_AUDIT_INSERT_DENIALS_ENABLED === "1"
+      ? ["JINOX_TEST_AUDIT_SCHEMA_RECONCILED", "JINOX_TEST_DISPOSABLE_STAGING"]
+      : []),
     "JINOX_TEST_ASSIGNED_ITEM_ID",
     "JINOX_TEST_ASSIGNED_ASSET_ID",
     "JINOX_TEST_PENDING_ASSET_ID",
