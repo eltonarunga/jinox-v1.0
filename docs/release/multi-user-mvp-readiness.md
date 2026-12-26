@@ -135,6 +135,8 @@ The repository has two distinct role layers. Do not collapse them into one permi
 
 A global `researcher` profile is not, by itself, proof of membership in a project. A `clinician` profile is not a project role or professional credential verification. The global `admin` role is separate from project ownership. Project owners can manage membership; principal investigators are included in the project-management helper for selected operations but the membership RLS policies reserve add/change/remove operations to owners.
 
+**Additional role-policy mismatch:** `research_can_manage_project(project_id)` returns true for project `owner` and `principal_investigator`, and dataset policies use that helper. However, the original `20261027000000_research_workspace.sql` policies for `research_experiments`, `research_consents`, and `research_audit_logs` still authorize through `research_projects.owner_id = auth.uid()`. The experiment/consent RPCs use `SECURITY INVOKER` and write an audit row in the same transaction, whose insert policy is also owner-id-only. Therefore a PI may be blocked from reading these records and from creating them even though the API's consent error text says owners and PIs and the project-management helper includes PIs. This is a source-level mismatch; no deployed policy state has been checked. Decide whether these surfaces are intentionally owner-only or should follow the owner/PI manager role before authorizing a forward-only RLS migration.
+
 ### Source findings
 
 | Gate A area | Source evidence | Source-review status | What remains unverified |
@@ -146,6 +148,7 @@ A global `researcher` profile is not, by itself, proof of membership in a projec
 | Global profile roles | `20261028001000_profiles_roles_admin.sql` defaults new profiles to `member`, limits profile reads/updates with RLS, and guards role changes with a trigger | Implemented — unverified | Deployed trigger/policy behaviour, admin bootstrap state, role-change auditability and self-demotion recovery |
 | Sign-out | `components/site-navigation.tsx` calls `signOut({ scope: "local" })` | Implemented — unverified | Local scope signs out only the current browser session; other device sessions remain active. Refresh-token revocation is best-effort for local scope, and already-issued access JWTs remain valid until expiry. Verify these semantics and define any separate global-revocation requirement in staging |
 | Public routes and APIs | `/`, `/login`, `/privacy`, `/terms` are public; `/api/research/*` performs bearer validation; county/environment summary endpoints are unauthenticated read paths | Implemented — unverified | Confirm public datasets contain only approved public information and deployed RLS prevents private data exposure |
+| Project-manager role consistency | `research_can_manage_project` includes owner and PI; dataset policies use it, but experiment, consent and audit policies still use `owner_id = auth.uid()` | Source-level mismatch — decision required | Confirm intended PI permissions and validate direct table/RPC/API paths in staging; no policy change authorized or applied |
 
 The root overview at `/` is public in middleware and currently renders navigation/workflow descriptions rather than user-specific project records. Do not treat the public overview as a private workspace page.
 
@@ -161,6 +164,7 @@ The following Gate A acceptance evidence is still missing or not established by 
 - Positive owner membership add/change/remove operations, paired with negative tests for every non-owner role; explicit tests that prevent the canonical project creator from demoting or removing their owner membership; a separate ownership-transfer workflow must be designed before creator transfer is supported.
 - Session refresh, expiry, local sign-out, other-device session persistence, access-token expiry after refresh-token revocation, and post-membership-removal access behaviour, including the documented effect of already-issued signed URLs.
 - A complete endpoint/RPC role matrix for owner, principal investigator, researcher, reviewer, viewer, global admin and unrelated user.
+- A decision and verified policy alignment for PI access to experiment, consent and audit records; current migration source has owner-only policies on these tables despite PI inclusion in the manager helper.
 - A verified staging run with the full fixture set and zero skipped required tests.
 - A confirmed deployed schema/migration inventory and RLS policy state for the staging project.
 
@@ -170,7 +174,7 @@ The dedicated workflow `.github/workflows/staging-integration.yml` requires a la
 
 1. Obtain and review a sanitized staging migration-history export and schema snapshot; preserve the existing migration replay hold until legacy dependencies are reconciled.
 2. Provision dedicated synthetic staging identities for owner, principal investigator, researcher, reviewer, viewer, global admin, and unrelated user, plus disposable project/dataset/asset fixtures.
-3. Preserve the canonical project creator's owner membership with a forward-only migration and disposable staging regression test; separately define an approved ownership-transfer workflow before allowing creator transfer. Extend staging coverage to positive owner membership operations, concurrent user isolation, session expiry/revocation, and the full endpoint/RPC role matrix.
+3. Preserve the canonical creator's owner membership with the proposed forward-only safeguard; separately decide whether experiment, consent and audit operations are owner-only or owner/PI-managed, then approve a forward-only policy migration if required. Extend staging tests for both roles, positive owner membership operations, concurrent user isolation, session expiry/revocation, and the full endpoint/RPC role matrix.
 4. Run the strict `jinox-staging` workflow and record the exact run, test count, skipped count, identities/roles, and outcome.
 5. Only then update the relevant Gate A checkboxes and status to `Verified`.
 
@@ -187,6 +191,7 @@ Update this table whenever a checklist item changes status.
 
 
 | 2026-12-26 | Gate A canonical owner-membership safeguard | In progress | `fix/project-owner-membership-invariant` | Source change and staging test added; no staging fixture or remote database used | Adds a forward-only trigger migration that prevents deleting/demoting the project creator's owner membership and fails migration preflight if any project lacks that canonical owner row. Adds a strict staging test requiring a dedicated disposable project. SQL has not been applied or validated against deployed schema. | Reconcile staging migration history, provision `JINOX_TEST_OWNER_INVARIANT_PROJECT_ID`, validate migration in isolated staging, then run strict workflow |
+| 2026-12-26 | Gate A PI authorization matrix review | In progress | `fix/project-owner-membership-invariant` | Source review; PI test fixtures added but no staging users or DB used | Identified owner-id-only RLS policies on `research_experiments`, `research_consents`, and `research_audit_logs`, despite PI inclusion in `research_can_manage_project` and API text. Added strict staging acceptance tests for PI read/create and researcher/viewer denial, requiring dedicated synthetic project/dataset fixtures. Existing source is expected to fail PI positive cases until policy intent is decided and, if approved, aligned in a forward-only migration. | Obtain explicit decision on PI scope; reconcile staging schema; then apply/test an approved policy migration in disposable staging |
 | 2026-12-26 | Gate A session lifecycle source review | In progress | `fix/project-owner-membership-invariant` | Source and current Supabase documentation review; no staging session was exercised | Current sign-out explicitly uses local scope. Other device sessions remain active; local refresh-token revocation is best-effort; issued access JWTs remain valid until expiry. This is a documented session model, not proof of revocation behaviour in the deployed project. | Add browser/staging coverage for local sign-out, refresh, expiry, other-session persistence and access after membership removal |
 
 ## 7. Session handoff protocol
