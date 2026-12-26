@@ -5,7 +5,7 @@ import {
   type ContractResult,
   type SyntheticDatasetRelease,
   type SyntheticSplitManifest,
-} from "@/lib/evaluation/metadata";
+} from "./metadata";
 
 export type SyntheticSplitRatios = {
   train: number;
