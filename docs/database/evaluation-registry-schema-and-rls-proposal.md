@@ -12,7 +12,7 @@ JinoX has the beginnings of a governed research data lifecycle, but not yet a re
 
 The existing `dataset_releases` table and `create_dataset_release` RPC provide a useful immutable eligibility-manifest boundary. The manifest captures approved dataset-item and asset references, recorded asset checksums, and the accepted annotation identity/schema version. The release RPC applies consent/status checks, serializes workflow writes, stores a SHA-256 digest, and writes an audit event. The release manifest is explicitly not a data export or model-ready package.
 
-The existing `research_experiments` table is a lightweight project log. It stores a dataset reference, free-text hypothesis/method/notes, model version, status, and a JSONB metrics object. It does not bind a run to an immutable release digest, exact split, protocol version, code commit, dependency lock, preprocessing version, model artifact digest, or execution configuration.
+The existing `research_experiments` table is a lightweight project log. It stores an optional dataset reference, free-text hypothesis/method/notes, model version, status, and a JSONB metrics object. It does not bind a run to an immutable release digest, exact split, protocol version, code commit, dependency lock, preprocessing version, model artifact digest, or execution configuration.
 
 **Recommendation:** Keep `research_experiments` as a high-level research log. Design a separate, normalized evaluation registry that references immutable dataset releases and stores exact split, protocol, model, code, dependency, preprocessing, and metric lineage. Keep held-out test membership in a separately protected relation. Do not add SQL migrations until the baseline reconciliation and authorization design gates below are satisfied.
 
@@ -72,11 +72,10 @@ One immutable row per protocol version.
 | `schema_version` | Version of the protocol-manifest structure |
 | `protocol_manifest` | Structured task definition, intended use, inclusion/exclusion rules, reference standard, annotation schema, endpoint and metric definitions |
 | `protocol_sha256` | Canonical digest of the protocol manifest |
-| `status` | Draft, approved, suspended or retired |
 | `created_by`, `created_at` | Provenance |
-| `approved_by`, `approved_at` | Independent approval provenance where required |
+| `approved_by`, `approved_at` | Independent approval provenance; only approved versions enter the registry in the first iteration |
 
-Constraints: unique `(project_id, protocol_key, version)`; valid status; digest format; no silent mutation of an approved version. A change to task, labels, reference standard, cohort rules or metric definition creates a new version. Do not place patient notes, names, raw identifiers or free-form case narratives in the protocol manifest.
+Constraints: unique `(project_id, protocol_key, version)` and valid digest. Draft authoring remains outside the evaluation registry; registration occurs only after protocol approval. Registered protocol content is immutable. A change to task, labels, reference standard, cohort rules or metric definition creates a new version. Suspension/retirement is recorded as an append-only audit event rather than rewriting protocol content. Do not place patient notes, names, raw identifiers or free-form case narratives in the protocol manifest.
 
 ### 2.2 `research_evaluation_splits`
 
@@ -93,10 +92,9 @@ One immutable split definition tied to one exact dataset release and one approve
 | `seed` | Reproduction seed |
 | `ratios` | Requested train/validation/test ratios |
 | `split_sha256` | Canonical digest over split metadata and ordered membership |
-| `status` | Draft, locked or retired |
-| `created_by`, `created_at` | Provenance |
+| `created_by`, `created_at` | Provenance; successful creation atomically locks the split |
 
-A split must be rejected if the referenced release digest no longer matches, the protocol is not approved, the release belongs to another project, or membership contains records outside the release.
+A split must be rejected if the referenced release digest no longer matches, the protocol is not approved, the release belongs to another project, or membership contains records outside the release. Split content and membership are immutable after creation; invalidation is recorded as an append-only event/audit entry.
 
 ### 2.3 `research_evaluation_split_members`
 
@@ -184,14 +182,12 @@ The owner/PI should not automatically be treated as an independent evaluator if 
 Prefer a small, explicit set of transactional RPCs:
 
 1. `create_evaluation_protocol_version`
-2. `approve_evaluation_protocol_version`
-3. `create_evaluation_split`
-4. `lock_evaluation_split`
-5. `create_evaluation_run`
-6. `record_evaluation_run_event`
-7. `record_evaluation_metrics`
-8. `get_training_validation_membership`
-9. `get_locked_test_membership` — evaluation-custodian-only, never callable by model developers
+2. `create_locked_evaluation_split`
+3. `create_evaluation_run`
+4. `record_evaluation_run_event`
+5. `record_evaluation_metrics`
+6. `get_training_validation_membership`
+7. `get_locked_test_membership` — evaluation-custodian-only, never callable by model developers
 
 For any `SECURITY DEFINER` function: set `search_path = ''`, schema-qualify every object, derive actor from `auth.uid()`, reject unauthenticated calls, explicitly check the project role and exact release/protocol ownership, revoke execute from `PUBLIC` and `anon`, and grant execute only to `authenticated`. RLS remains defense in depth; a definer function must perform its own authorization checks.
 
