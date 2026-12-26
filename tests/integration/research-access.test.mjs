@@ -658,7 +658,11 @@ test("non-manager project roles cannot create dataset, experiment or consent gov
     const datasetName = `Denied dataset fixture ${suffix}`;
     const experimentName = `Denied role fixture ${suffix}`;
     const participantCode = `deny_${suffix}`;
-    const startedAt = new Date().toISOString();
+    const { count: auditCountBefore, error: auditBeforeError } = await owner.from("research_audit_logs")
+      .select("id", { count: "exact", head: true })
+      .eq("project_id", piManagementProject).eq("actor_id", auth.user.id)
+      .in("action", ["dataset.registered", "experiment.created", "consent.recorded"]);
+    assert.equal(auditBeforeError, null);
 
     const { error: datasetError } = await client.rpc("register_research_dataset_with_audit", {
       p_project_id: piManagementProject,
@@ -697,12 +701,12 @@ test("non-manager project roles cannot create dataset, experiment or consent gov
       assert.equal(rows.length, 0, `Denied ${table} RPC must not leave a partial row`);
     }
 
-    const { data: auditRows, error: auditError } = await owner.from("research_audit_logs")
-      .select("id").eq("project_id", piManagementProject).eq("actor_id", auth.user.id)
-      .gte("created_at", startedAt)
+    const { count: auditCountAfter, error: auditAfterError } = await owner.from("research_audit_logs")
+      .select("id", { count: "exact", head: true })
+      .eq("project_id", piManagementProject).eq("actor_id", auth.user.id)
       .in("action", ["dataset.registered", "experiment.created", "consent.recorded"]);
-    assert.equal(auditError, null);
-    assert.equal(auditRows.length, 0, "Denied governance RPCs must not leave partial audit rows");
+    assert.equal(auditAfterError, null);
+    assert.equal(auditCountAfter, auditCountBefore, "Denied governance RPCs must not leave partial audit rows");
   }
 });
 
