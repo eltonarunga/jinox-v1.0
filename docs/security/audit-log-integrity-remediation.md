@@ -126,3 +126,17 @@ Replace the four SECURITY INVOKER RPC definitions in the forward migration so th
 - Test the migration against a disposable staging project first.
 - No production or remote Supabase migration is authorized by this proposal.
 - Record exact migration version, deployed schema evidence, test identities/roles, and workflow run before changing the MVP checklist status.
+
+
+## Source review of the two retained SECURITY DEFINER writers
+
+A follow-up read of `20261107000000_dataset_curation_releases.sql` confirms the tracked definitions have several important controls:
+
+| Function | Tracked source controls | Remaining verification |
+|---|---|---|
+| `curate_dataset_item(uuid, text, text)` | `SECURITY DEFINER`; `SET search_path = ''`; actor derived from `auth.uid()` and null actor rejected; decision and rationale bounded; item and dataset selected through their relationship and locked; caller must be project manager or reviewer; include decision additionally requires eligible dataset rights/status, accepted annotation, approved asset with checksum, open case with consent/ethics basis, and an independent accepted review. Audit details contain the decision and curation-event ID. | Actual function owner; effective EXECUTE grants and inherited privileges; deployed definition; staging tests for every allowed and denied role, cross-project IDs, and atomic rollback. |
+| `create_dataset_release(uuid)` | `SECURITY DEFINER`; `SET search_path = ''`; actor derived from `auth.uid()` and null actor rejected; dataset row locked; caller must pass `research_can_manage_project`; dataset rights/status checked; manifest includes only eligible accepted items with approved assets, checksums, current accepted annotations, and consent/ethics status; release and audit event are written in the same function transaction. | Actual function owner; effective EXECUTE grants and inherited privileges; deployed definition; staging tests for owner/PI versus other roles, cross-project IDs, concurrency, and atomic rollback. |
+
+Both functions explicitly revoke execution from `PUBLIC` and `anon`, then grant execution to `authenticated`. The source therefore supports retaining them provisionally as authenticated RPCs with in-function role checks; this is not evidence that the deployed function owners or effective grants are correct. The migration must inspect those properties in the sanitized staging export and test the deployed functions before removing direct table INSERT access.
+
+This review does not change the preferred trigger-based design for the four SECURITY INVOKER resource-creation RPCs. It narrows the remaining review work for the two SECURITY DEFINER writers; it does not close the audit-integrity finding.
