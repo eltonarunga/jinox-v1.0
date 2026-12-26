@@ -142,8 +142,8 @@ Add training execution only after governed dataset releases exist; track code, c
 **Acceptance:** Experiments can be reproduced; compute access and artifacts are permissioned; failures and resource use are recorded; no clinical readiness is implied.
 
 ### JX-020 — Model evaluation and registry
-**Status:** Future / gated · **Milestone:** M4  
-Add benchmark evaluation, subgroup analysis, model artifact registry, versioning, and controlled access.
+**Status:** Design proposal documented; schema implementation blocked on migration-baseline reconciliation, participant-linkage verification, role approval and disposable staging replay · **Milestone:** M4  
+Add benchmark evaluation, subgroup analysis, model artifact registry, versioning, and controlled access. The proposed protocol/split/run schema and RLS boundary are documented in [evaluation registry schema and RLS proposal](docs/database/evaluation-registry-schema-and-rls-proposal.md). No SQL migration or remote database operation is authorized by that proposal.
 
 **Acceptance:** Evaluation protocol and cohorts are explicit; metrics include uncertainty and limitations; outputs are traceable; deployment remains separately gated.
 
@@ -175,6 +175,7 @@ Research additional scientific capabilities only under separate approved protoco
 
 ## Completed recently
 
+- [x] Documented the proposed versioned evaluation registry, split-membership confidentiality, evaluation-custodian role, RLS/RPC controls, and migration gates. Source-only design; schema implementation remains blocked and no database was changed.
 - [x] Added Stage 0 synthetic dataset-release and evaluation-run metadata validators plus deterministic subject-grouped split generation, canonical split checksums, and synthetic-only unit fixtures. This is an offline contract, not a persisted registry or model evaluation runner.
 - [x] Consolidated primary navigation and simplified workflow pages — [PR #39](https://github.com/eltonarunga/jinox-v1.0/pull/39).
 - [x] Cleaned annotation/environment page lint issues, corrected effect dependencies, and improved private asset preview handling — [PR #40](https://github.com/eltonarunga/jinox-v1.0/pull/40).
