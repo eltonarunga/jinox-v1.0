@@ -1,6 +1,6 @@
 # MedGemma integration
 
-**Status:** Provider foundation only; inference is not enabled by default.  
+**Status:** Provider foundation plus gated synthetic research smoke-test route; live inference remains unverified.  
 **Last reviewed:** 2026-12-26  
 **Scope:** Research and engineering integration, not clinical deployment.
 
@@ -8,7 +8,7 @@
 
 MedGemma is an upstream medical multimodal model that JinoX can evaluate as one component of its oral and craniofacial research stack. It does not replace JinoX's data operations, dataset governance, dental-specific validation, or future domain adaptation work.
 
-The current provider adapter is a server-side integration seam for an operator-managed, OpenAI-compatible inference gateway. It supports bounded text prompts and optional PNG/JPEG/WebP image data URLs. No public route invokes model inference. The status endpoint reports configuration only.
+The server-side provider adapter calls an operator-managed, OpenAI-compatible inference gateway. A new project-scoped smoke-test route can invoke it only when two explicit server flags are enabled. The route accepts no arbitrary prompt, image, asset ID, or clinical record. It runs one fixed synthetic text fixture and does not persist output.
 
 ## Model selection
 
@@ -35,25 +35,31 @@ MedGemma is not a dental model by default. Its published model information descr
 ## Current implementation
 
 - `lib/ai/medgemma.ts` reads server-only environment configuration, validates a trusted HTTPS gateway, builds a bounded chat payload, and calls the configured endpoint without logging request or response content.
-- `app/api/model/medgemma/status` reports whether the gateway configuration is present. It does not run inference.
-- `MEDGEMMA_ENABLED` must be explicitly set to `true`; the feature is otherwise disabled.
+- `app/api/model/medgemma/status` reports gateway configuration only. It does not probe the gateway or run inference.
+- `app/api/research/medgemma/smoke-test` is a POST route protected by the existing Supabase bearer-token validation and project membership check. Only `owner`, `principal_investigator`, and `researcher` roles may run it.
+- The route accepts only a project UUID and the fixed `synthetic_text_smoke_test` scenario. It rejects extra request fields and never accepts images or arbitrary prompts.
+- The route returns the model response to the caller with `Cache-Control: no-store`; it does not write to Supabase, dataset storage, or clinical records.
+- `MEDGEMMA_ENABLED=true` and `MEDGEMMA_RESEARCH_SMOKE_TEST_ENABLED=true` are both required. Both are false by default.
 - The adapter expects an operator-managed OpenAI-compatible chat-completions gateway. This is an integration contract, not a claim that Google provides this exact endpoint.
 - No patient-data upload, clinical inference, automatic diagnosis, treatment recommendation, database write, or training job is connected.
 
-## Configuration
+## Configuration and operational controls
 
-Set these values only in a trusted server environment:
+Set these values only in trusted server-side deployment secrets:
 
 | Variable | Purpose |
 | --- | --- |
-| `MEDGEMMA_ENABLED` | Explicit opt-in; must be `true` |
+| `MEDGEMMA_ENABLED` | Provider opt-in; must be `true` |
 | `MEDGEMMA_API_URL` | Trusted HTTPS OpenAI-compatible chat-completions endpoint |
 | `MEDGEMMA_MODEL_ID` | Exact model identifier deployed by the operator |
 | `MEDGEMMA_API_KEY` | Optional gateway credential; never expose as a public environment variable |
+| `MEDGEMMA_RESEARCH_SMOKE_TEST_ENABLED` | Additional route opt-in; must be `true` |
 
 Use a local HTTP gateway only for local development. Do not put credentials in the URL. Do not add any `NEXT_PUBLIC_` MedGemma variables. The application must not log prompts, images, credentials, or model output.
 
-## Validation gates before any inference workflow
+**Before enabling the route in a deployed environment, configure gateway-side rate limiting, concurrency limits, spend limits, and request monitoring that excludes prompt and response contents.** The application route deliberately does not claim to provide a distributed rate limiter. Keep the route flag false until those controls are verified.
+
+## Validation gates before any broader inference workflow
 
 1. Confirm the upstream model version, model card, HAI-DEF terms, and deployment provenance.
 2. Build a licensed, de-identified, expert-labelled dental evaluation set with patient and institution permissions documented.
@@ -62,7 +68,7 @@ Use a local HTTP gateway only for local development. Do not put credentials in t
 5. Compare against qualified human reviewers and relevant non-generative baselines.
 6. Conduct privacy, security, threat, bias, clinical safety, and regulatory reviews.
 7. Keep outputs in a research sandbox until the intended use has passed independent validation and formal institutional/regulatory approval.
-8. Require clinician review and preserve model/version, prompt-template, dataset, source, and reviewer provenance for every evaluated output.
+8. Require qualified human review and preserve model/version, prompt-template, dataset, source, and reviewer provenance for every evaluated output.
 
 ## Known upstream limitations
 
@@ -76,8 +82,8 @@ Official references:
 
 ## Next implementation stages
 
-1. Provision and secure a MedGemma 2 test gateway in an isolated environment.
-2. Add an authenticated, project-scoped research evaluation job—not a public prediction endpoint.
-3. Connect only synthetic or explicitly approved de-identified test assets after the intake security controls are complete.
-4. Store immutable evaluation metadata and reviewer decisions; keep model output separate from clinical records.
-5. Add reproducible benchmarks before considering fine-tuning or low-resource packaging.
+1. Provision and secure a MedGemma 2 test gateway in an isolated environment with enforced rate and spend limits.
+2. Run the fixed synthetic smoke test from an authenticated project account.
+3. Add authenticated evaluation jobs only after gateway controls, audit requirements, and approved test-asset intake are implemented.
+4. Store immutable evaluation metadata and reviewer decisions in a separate research evaluation store; keep model output separate from clinical records.
+5. Add reproducible dental benchmarks before considering fine-tuning or low-resource packaging.
