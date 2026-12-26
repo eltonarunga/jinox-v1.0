@@ -27,6 +27,16 @@ The integration suite in `tests/integration/research-access.test.mjs` validates 
 | `JINOX_TEST_VIEWER_TOKEN` | JWT for viewer |
 | `JINOX_TEST_UNRELATED_TOKEN` | JWT for user outside the project |
 
+### Owner-invariant and PI role-matrix fixtures
+
+| Variable | Required fixture |
+|---|---|
+| `JINOX_TEST_OWNER_INVARIANT_PROJECT_ID` | Disposable project whose canonical `research_projects.owner_id` matches `JINOX_TEST_OWNER_TOKEN`; the creator's owner membership must be present |
+| `JINOX_TEST_PI_MANAGEMENT_PROJECT_ID` | Disposable project owned by `JINOX_TEST_OWNER_TOKEN`, with distinct PI, researcher, reviewer and viewer memberships |
+| `JINOX_TEST_PI_MANAGEMENT_DATASET_ID` | Dataset belonging to the PI role-matrix project |
+
+The owner-invariant test must run only after the forward-only trigger migration has been generated, reviewed and applied to disposable staging. The PI tests are acceptance tests for the intended owner/PI manager model and currently expose the owner-only experiment/consent/audit policy mismatch. They must not be used to justify a remote RLS change without an explicit permission decision.
+
 ### Assignment, asset, and annotation fixtures
 
 | Variable | Required fixture |
