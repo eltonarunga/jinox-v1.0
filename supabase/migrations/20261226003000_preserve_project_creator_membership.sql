@@ -23,7 +23,7 @@ $$;
 create or replace function public.research_protect_project_owner_membership()
 returns trigger
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 declare
