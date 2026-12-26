@@ -6,7 +6,10 @@ This matrix translates the repository's authorization intent into staging tests.
 ## Required synthetic identities
 - Global administrator. The admin must not upload the ordinary approve/reject/quarantine/concurrency fixtures. A separate admin-owned pending asset is required for the self-review denial test.
 - Project owner / manager
+- Project principal investigator
+- Project researcher
 - Project reviewer
+- Project viewer
 - Assigned researcher
 - Unassigned researcher
 - User from a separate project
