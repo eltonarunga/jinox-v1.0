@@ -11,8 +11,8 @@ function releaseFixture() {
   for (let subject = 1; subject <= 6; subject += 1) {
     for (let image = 1; image <= 2; image += 1) {
       items.push({
-        recordKey: `record-${String((subject - 1) * 2 + image).padStart(3, "0")}`,
-        subjectKey: `subject-${String(subject).padStart(3, "0")}`,
+        recordKey: `syn-record-${String((subject - 1) * 2 + image).padStart(3, "0")}`,
+        subjectKey: `syn-subject-${String(subject).padStart(3, "0")}`,
         assetChecksum: checksum,
       });
     }
@@ -107,7 +107,7 @@ test("rejects invalid ratios, out-of-range seeds and too few subjects", () => {
 
   const tooFewSubjects = {
     ...release,
-    items: release.items.map((item) => ({ ...item, subjectKey: "subject-only" })),
+    items: release.items.map((item) => ({ ...item, subjectKey: "syn-subject-only" })),
   };
   assert.match(
     createSyntheticSplitManifest(tooFewSubjects, options).error,
