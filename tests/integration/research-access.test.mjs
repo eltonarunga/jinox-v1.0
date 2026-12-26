@@ -648,12 +648,21 @@ test("non-manager project roles cannot create dataset, experiment or consent gov
   skip: !piManagementEnabled ? "Set the dedicated staging PI project/dataset IDs and base authorization fixtures." : false,
 }, async () => {
   await assertPiFixture();
-  const suffix = Date.now().toString();
+  const owner = clientFor(env.JINOX_TEST_OWNER_TOKEN);
   for (const token of [env.JINOX_TEST_RESEARCHER_TOKEN, env.JINOX_TEST_REVIEWER_TOKEN, env.JINOX_TEST_VIEWER_TOKEN]) {
     const client = clientFor(token);
+    const { data: auth, error: authError } = await client.auth.getUser();
+    assert.equal(authError, null);
+    assert.ok(auth.user?.id);
+    const suffix = `${Date.now()}_${auth.user.id.slice(0, 8)}`;
+    const datasetName = `Denied dataset fixture ${suffix}`;
+    const experimentName = `Denied role fixture ${suffix}`;
+    const participantCode = `deny_${suffix}`;
+    const startedAt = new Date().toISOString();
+
     const { error: datasetError } = await client.rpc("register_research_dataset_with_audit", {
       p_project_id: piManagementProject,
-      p_name: `Denied dataset fixture ${suffix}`,
+      p_name: datasetName,
       p_description: "Synthetic negative test.",
       p_modality: "other",
       p_source_type: "synthetic",
@@ -665,17 +674,35 @@ test("non-manager project roles cannot create dataset, experiment or consent gov
 
     const { error: experimentError } = await client.rpc("create_research_experiment_with_audit", {
       p_project_id: piManagementProject, p_dataset_id: piManagementDataset,
-      p_name: `Denied role fixture ${suffix}`, p_hypothesis: "Synthetic negative test.",
+      p_name: experimentName, p_hypothesis: "Synthetic negative test.",
       p_method: "Synthetic staging fixture.", p_model_version: null, p_status: "planned",
       p_metrics: {}, p_notes: "No patient data.",
     });
     assert.ok(experimentError, "Non-manager roles must not create managed experiment records");
     const { error: consentError } = await client.rpc("record_research_consent_with_audit", {
-      p_project_id: piManagementProject, p_participant_code: `deny_${suffix}`,
+      p_project_id: piManagementProject, p_participant_code: participantCode,
       p_consent_status: "pending", p_consent_version: "staging-synthetic-v1",
       p_language: "en", p_consented_at: null, p_withdrawn_at: null,
     });
     assert.ok(consentError, "Non-manager roles must not create consent governance records");
+
+    for (const [table, column, value] of [
+      ["research_datasets", "name", datasetName],
+      ["research_experiments", "name", experimentName],
+      ["research_consents", "participant_code", participantCode],
+    ]) {
+      const { data: rows, error: stateError } = await owner.from(table)
+        .select("id").eq("project_id", piManagementProject).eq(column, value);
+      assert.equal(stateError, null, `Owner could not verify rollback state for ${table}: ${stateError?.message}`);
+      assert.equal(rows.length, 0, `Denied ${table} RPC must not leave a partial row`);
+    }
+
+    const { data: auditRows, error: auditError } = await owner.from("research_audit_logs")
+      .select("id").eq("project_id", piManagementProject).eq("actor_id", auth.user.id)
+      .gte("created_at", startedAt)
+      .in("action", ["dataset.registered", "experiment.created", "consent.recorded"]);
+    assert.equal(auditError, null);
+    assert.equal(auditRows.length, 0, "Denied governance RPCs must not leave partial audit rows");
   }
 });
 
