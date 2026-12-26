@@ -531,10 +531,25 @@ async function assertPiFixture() {
   assert.equal(project.owner_id, ownerAuth.user.id, "Dedicated PI fixture project must belong to the owner test identity");
   assert.notEqual(project.owner_id, piAuth.user.id, "PI fixture must not accidentally be owned by the PI");
 
-  const { data: membership, error: membershipError } = await pi.from("research_project_members")
-    .select("role").eq("project_id", piManagementProject).eq("user_id", piAuth.user.id).single();
-  assert.equal(membershipError, null);
-  assert.equal(membership.role, "principal_investigator", "Dedicated identity must have PI membership");
+  const expectedMemberships = [
+    [piAuth.user.id, "principal_investigator"],
+  ];
+  for (const [token, expectedRole] of [
+    [env.JINOX_TEST_PRINCIPAL_INVESTIGATOR_TOKEN, "principal_investigator"],
+    [env.JINOX_TEST_RESEARCHER_TOKEN, "researcher"],
+    [env.JINOX_TEST_VIEWER_TOKEN, "viewer"],
+  ]) {
+    const { data: roleUser, error: roleAuthError } = await clientFor(token).auth.getUser();
+    assert.equal(roleAuthError, null);
+    assert.ok(roleUser.user?.id);
+    expectedMemberships.push([roleUser.user.id, expectedRole]);
+  }
+  for (const [userId, expectedRole] of expectedMemberships) {
+    const { data: membership, error: membershipError } = await pi.from("research_project_members")
+      .select("role").eq("project_id", piManagementProject).eq("user_id", userId).single();
+    assert.equal(membershipError, null, `Staging fixture user ${userId} must be a project member`);
+    assert.equal(membership.role, expectedRole, `Staging fixture user ${userId} must have role ${expectedRole}`);
+  }
 
   const { data: dataset, error: datasetError } = await pi.from("research_datasets")
     .select("id,project_id").eq("id", piManagementDataset).single();
@@ -597,6 +612,7 @@ test("principal investigator can create audited experiment and consent records",
 test("researchers and viewers cannot create experiment or consent governance records", {
   skip: !piManagementEnabled ? "Set the dedicated staging PI project/dataset IDs and base authorization fixtures." : false,
 }, async () => {
+  await assertPiFixture();
   const suffix = Date.now().toString();
   for (const token of [env.JINOX_TEST_RESEARCHER_TOKEN, env.JINOX_TEST_VIEWER_TOKEN]) {
     const client = clientFor(token);
