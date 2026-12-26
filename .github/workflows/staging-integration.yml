@@ -32,6 +32,9 @@ jobs:
           JINOX_TEST_SUPABASE_ANON_KEY: ${{ secrets.JINOX_TEST_SUPABASE_ANON_KEY }}
           JINOX_TEST_PROJECT_ID: ${{ secrets.JINOX_TEST_PROJECT_ID }}
           JINOX_TEST_OWNER_INVARIANT_PROJECT_ID: ${{ secrets.JINOX_TEST_OWNER_INVARIANT_PROJECT_ID }}
+          # Set this environment variable to "1" only after the reviewed owner-guard
+          # migration is applied to the dedicated staging project and fixture is safe.
+          JINOX_TEST_OWNER_GUARD_ENABLED: ${{ vars.JINOX_TEST_OWNER_GUARD_ENABLED }}
           JINOX_TEST_PI_MANAGEMENT_PROJECT_ID: ${{ secrets.JINOX_TEST_PI_MANAGEMENT_PROJECT_ID }}
           JINOX_TEST_PI_MANAGEMENT_DATASET_ID: ${{ secrets.JINOX_TEST_PI_MANAGEMENT_DATASET_ID }}
           JINOX_TEST_DATASET_ID: ${{ secrets.JINOX_TEST_DATASET_ID }}
