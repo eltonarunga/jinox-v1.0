@@ -154,3 +154,8 @@ JinoX includes a disabled-by-default, server-side MedGemma provider foundation. 
 ## 11. Research dataset and model evaluation
 
 The evaluation specification defines the staged path from synthetic engineering validation to governed dental benchmarks and reproducible model evaluation. It is a research protocol, not an implemented pipeline or approval to use patient data. See [research dataset and model evaluation](research-dataset-evaluation.md).
+
+
+## 12. Synthetic evaluation metadata contract
+
+Stage 0 now has offline validators and synthetic fixtures for dataset releases, leakage-resistant split assignments, and evaluation-run lineage. The contract does not generate splits, calculate checksums, persist metadata, run models, or authorize real-data use. See [synthetic evaluation metadata contract](synthetic-evaluation-contract.md).
