@@ -504,12 +504,51 @@ test("curation is role-gated, eligibility-checked and append-only; release manif
   assert.ok(curationDelete, "Curation history must not be deletable by authenticated clients");
 });
 
+
+
+const ownerInvariantEnabled = baseEnabled && Boolean(env.JINOX_TEST_OWNER_INVARIANT_PROJECT_ID);
+test("the canonical project creator cannot delete or demote their owner membership", {
+  skip: !ownerInvariantEnabled ? "Set the dedicated staging-only owner-invariant project ID and base authorization fixtures." : false,
+}, async () => {
+  const owner = clientFor(env.JINOX_TEST_OWNER_TOKEN);
+  const projectId = env.JINOX_TEST_OWNER_INVARIANT_PROJECT_ID;
+  const { data: auth, error: authError } = await owner.auth.getUser();
+  assert.equal(authError, null);
+  assert.ok(auth.user?.id);
+
+  const { data: project, error: projectError } = await owner.from("research_projects")
+    .select("owner_id").eq("id", projectId).single();
+  assert.equal(projectError, null);
+  assert.equal(project.owner_id, auth.user.id,
+    "The disposable fixture project must be owned by the configured owner identity");
+
+  const membershipQuery = () => owner.from("research_project_members")
+    .select("role").eq("project_id", projectId).eq("user_id", auth.user.id).single();
+  const { data: before, error: beforeError } = await membershipQuery();
+  assert.equal(beforeError, null);
+  assert.equal(before.role, "owner");
+
+  const { error: deleteError } = await owner.from("research_project_members")
+    .delete().eq("project_id", projectId).eq("user_id", auth.user.id);
+  assert.ok(deleteError, "The canonical project creator must not delete their owner membership");
+
+  const { error: demoteError } = await owner.from("research_project_members")
+    .update({ role: "researcher" })
+    .eq("project_id", projectId).eq("user_id", auth.user.id);
+  assert.ok(demoteError, "The canonical project creator must not demote their owner membership");
+
+  const { data: after, error: afterError } = await membershipQuery();
+  assert.equal(afterError, null);
+  assert.equal(after.role, "owner", "Rejected membership changes must leave the owner row intact");
+});
+
 // Optional strict mode for the dedicated staging workflow. Ordinary PR CI may skip
 // integration tests when staging fixtures are unavailable; strict staging must not.
 if (env.JINOX_REQUIRE_STAGING_TESTS === "1") {
   const strictRequired = [
     ...baseRequired,
     "JINOX_TEST_PRINCIPAL_INVESTIGATOR_TOKEN",
+    "JINOX_TEST_OWNER_INVARIANT_PROJECT_ID",
     "JINOX_TEST_ASSIGNED_ITEM_ID",
     "JINOX_TEST_ASSIGNED_ASSET_ID",
     "JINOX_TEST_PENDING_ASSET_ID",
