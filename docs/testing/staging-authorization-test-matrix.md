@@ -21,6 +21,8 @@ Keep identities distinct when a test depends on separation of duties. A reviewer
 | Project membership | Owner adds eligible project member | Non-owner cannot add or alter membership |
 | Project metadata | Member can view own project | Non-member cannot read project metadata |
 | Dataset metadata | Member can view datasets in own project | Cross-project dataset reads denied |
+| Experiments and consent metadata | Owner and principal investigator can read records in a managed project if PI management is approved | Researcher, reviewer, viewer and unrelated user cannot create or read restricted governance records |
+| Audit records | Manager-created experiment/consent operation writes its matching audit row atomically | Non-manager cannot manufacture audit rows; failed governance write leaves no partial record |
 | Clinical case | Owner creates and reads own case | Another user cannot read, alter, or delete it |
 | Asset intake | Owner uploads asset to own open case with consent/waiver | No consent, closed case, wrong owner, or client-set approval state rejected |
 | Storage | Owner accesses own authorized object | Other user and unrelated project access denied |
@@ -34,6 +36,10 @@ Keep identities distinct when a test depends on separation of duties. A reviewer
 | Release | Eligible workflow creates release manifest | Empty manifest, unauthorized creation, duplicate release number/hash rejected |
 | Append-only history | Read permitted curation/review/release history | Update/delete attempts against immutable history rejected |
 | Audit | Successful and denied governance transitions produce expected records | Missing, mismatched, or cross-transaction audit records rejected |
+
+## Role-policy alignment note
+
+The current SQL source is inconsistent: the project manager helper includes owners and principal investigators, and dataset policies use it, while experiment, consent and audit policies in the initial research-workspace migration remain owner-id-only. The API's consent error text suggests PI access, but source does not grant it through those policies. The PI positive cases in the integration suite deliberately expose this gap. Do not change RLS until product permission intent is explicitly approved; if PI access is intended, use a forward-only migration and test both table access and audited RPC transactions.
 
 ## Execution expectations
 1. Run tests against the staging project only.
