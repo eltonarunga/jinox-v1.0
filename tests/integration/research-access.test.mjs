@@ -601,6 +601,27 @@ test("principal investigator can read project experiment and consent metadata", 
   assert.equal(visibleConsent?.id, consent.id, "PI should read consent metadata in a managed project");
 });
 
+test("principal investigator can register an audited dataset", {
+  skip: !piManagementEnabled ? "Set the dedicated staging PI project/dataset IDs and base authorization fixtures." : false,
+}, async () => {
+  const { pi } = await assertPiFixture();
+  const suffix = Date.now().toString();
+  const { data: dataset, error } = await pi.rpc("register_research_dataset_with_audit", {
+    p_project_id: piManagementProject,
+    p_name: `PI dataset fixture ${suffix}`,
+    p_description: "Synthetic authorization test only.",
+    p_modality: "other",
+    p_source_type: "synthetic",
+    p_consent_basis: "synthetic_data",
+    p_license: null,
+    p_record_count: 0,
+  });
+  assert.equal(error, null, `PI should register a dataset and its audit row atomically: ${error?.message}`);
+  assert.ok(dataset?.id);
+  assert.equal(dataset.project_id, piManagementProject);
+  assert.equal(dataset.created_by, (await pi.auth.getUser()).data.user.id);
+});
+
 test("principal investigator can create audited experiment and consent records", {
   skip: !piManagementEnabled ? "Set the dedicated staging PI project/dataset IDs and base authorization fixtures." : false,
 }, async () => {
