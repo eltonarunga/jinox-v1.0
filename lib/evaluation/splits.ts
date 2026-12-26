@@ -115,7 +115,7 @@ export function createSyntheticSplitManifest(
     test: [],
   };
 
-  orderedGroups.forEach(([subjectKey, records], index) => {
+  orderedGroups.forEach(([, records], index) => {
     const partition = index < partitionNames.length
       ? partitionNames[index]
       : partitionNames.reduce((best, candidate) =>
