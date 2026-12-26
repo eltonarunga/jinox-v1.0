@@ -177,4 +177,9 @@ test("rejects evaluation lineage drift, invalid metrics and non-chronological ru
   const reversedDates = evaluationFixture(release, split);
   reversedDates.completedAt = "2026-12-26T08:00:00.000Z";
   assert.match(validateSyntheticEvaluationRun(reversedDates, release, split).error, /chronological timestamps/);
+
+  const freeTextMetric = evaluationFixture(release, split);
+  freeTextMetric.metrics[0].name = "patient name: synthetic example";
+  assert.match(validateSyntheticEvaluationRun(freeTextMetric, release, split).error, /finite value/);
+
 });
