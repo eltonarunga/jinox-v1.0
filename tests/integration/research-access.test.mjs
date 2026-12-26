@@ -644,7 +644,7 @@ test("principal investigator can create audited experiment and consent records",
   assert.ok(consent?.id);
 });
 
-test("researchers and viewers cannot create experiment or consent governance records", {
+test("non-manager project roles cannot create dataset, experiment or consent governance records", {
   skip: !piManagementEnabled ? "Set the dedicated staging PI project/dataset IDs and base authorization fixtures." : false,
 }, async () => {
   await assertPiFixture();
@@ -669,13 +669,13 @@ test("researchers and viewers cannot create experiment or consent governance rec
       p_method: "Synthetic staging fixture.", p_model_version: null, p_status: "planned",
       p_metrics: {}, p_notes: "No patient data.",
     });
-    assert.ok(experimentError, "Researcher/viewer must not create managed experiment records");
+    assert.ok(experimentError, "Non-manager roles must not create managed experiment records");
     const { error: consentError } = await client.rpc("record_research_consent_with_audit", {
       p_project_id: piManagementProject, p_participant_code: `deny_${suffix}`,
       p_consent_status: "pending", p_consent_version: "staging-synthetic-v1",
       p_language: "en", p_consented_at: null, p_withdrawn_at: null,
     });
-    assert.ok(consentError, "Researcher/viewer must not create consent governance records");
+    assert.ok(consentError, "Non-manager roles must not create consent governance records");
   }
 });
 
