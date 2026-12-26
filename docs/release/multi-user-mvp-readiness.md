@@ -126,7 +126,7 @@ The following foundations are recorded as implemented in the repository history,
 
 ### Identity and role model found in source
 
-The repository has two distinct role layers. Do not collapse them into one permission list.
+The repository has two distinct role layers. Do not collapse them into one permission list. A further source-level risk needs explicit testing: the membership migration permits an owner to delete membership rows while they are an owner, and no last-owner/self-removal guard was found in the reviewed membership migrations. If the only owner removes themselves, the project may become orphaned because subsequent membership-management policies require an existing owner membership. Treat this as a potential authorization/availability defect, not as a confirmed deployed exploit, until reproduced in disposable staging.
 
 | Layer | Values found in source | Intended scope |
 |---|---|---|
@@ -156,7 +156,7 @@ The checked-in staging suite `tests/integration/research-access.test.mjs` includ
 The following Gate A acceptance evidence is still missing or not established by source review:
 
 - Two independent users authenticating concurrently and being unable to cross-read or infer each other's private project resources.
-- Positive owner membership add/change/remove operations, paired with negative tests for every non-owner role.
+- Positive owner membership add/change/remove operations, paired with negative tests for every non-owner role; explicit tests that prevent the final owner from demoting or removing themselves and verify recovery/transfer of ownership.
 - Session refresh, expiry, revoked-token rejection, and post-removal access behaviour, including the documented effect of already-issued signed URLs.
 - A complete endpoint/RPC role matrix for owner, principal investigator, researcher, reviewer, viewer, global admin and unrelated user.
 - A verified staging run with the full fixture set and zero skipped required tests.
@@ -168,7 +168,7 @@ The dedicated workflow `.github/workflows/staging-integration.yml` requires a la
 
 1. Obtain and review a sanitized staging migration-history export and schema snapshot; preserve the existing migration replay hold until legacy dependencies are reconciled.
 2. Provision dedicated synthetic staging identities for owner, principal investigator, researcher, reviewer, viewer, global admin, and unrelated user, plus disposable project/dataset/asset fixtures.
-3. Extend the staging suite to cover positive owner membership operations, concurrent user isolation, session expiry/revocation, and the full endpoint/RPC role matrix.
+3. Review and address the potential last-owner/self-removal invariant before release; extend the staging suite to cover positive owner membership operations, denial of final-owner demotion/removal, concurrent user isolation, session expiry/revocation, and the full endpoint/RPC role matrix.
 4. Run the strict `jinox-staging` workflow and record the exact run, test count, skipped count, identities/roles, and outcome.
 5. Only then update the relevant Gate A checkboxes and status to `Verified`.
 
