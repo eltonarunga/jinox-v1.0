@@ -187,6 +187,7 @@ Update this table whenever a checklist item changes status.
 
 
 | 2026-12-26 | Gate A canonical owner-membership safeguard | In progress | `fix/project-owner-membership-invariant` | Source change and staging test added; no staging fixture or remote database used | Adds a forward-only trigger migration that prevents deleting/demoting the project creator's owner membership and fails migration preflight if any project lacks that canonical owner row. Adds a strict staging test requiring a dedicated disposable project. SQL has not been applied or validated against deployed schema. | Reconcile staging migration history, provision `JINOX_TEST_OWNER_INVARIANT_PROJECT_ID`, validate migration in isolated staging, then run strict workflow |
+| 2026-12-26 | Gate A session lifecycle source review | In progress | `fix/project-owner-membership-invariant` | Source and current Supabase documentation review; no staging session was exercised | Current sign-out explicitly uses local scope. Other device sessions remain active; local refresh-token revocation is best-effort; issued access JWTs remain valid until expiry. This is a documented session model, not proof of revocation behaviour in the deployed project. | Add browser/staging coverage for local sign-out, refresh, expiry, other-session persistence and access after membership removal |
 
 ## 7. Session handoff protocol
 
