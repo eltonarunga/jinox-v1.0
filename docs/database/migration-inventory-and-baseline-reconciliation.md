@@ -8,6 +8,8 @@
 
 ## Executive finding
 
+A field-level follow-up proposal for the missing legacy baseline is documented in [legacy public-health baseline proposal](legacy-public-health-baseline-proposal.md). It is source-derived and does not authorize a migration, public data release, or database operation.
+
 The repository currently contains **20 timestamped migration files**. The unversioned `supabase/schema.sql` is now only a deprecation notice; it is not a schema snapshot and must not be applied.
 
 The migration chain is **not yet a self-contained clean-install sequence**. In particular, migrations `20261027001000_remove_unverified_demo_data.sql` and `20261027002000_remove_unverified_metadata_defaults.sql` reference `public.dataset_snapshots`, `public.model_versions`, and `public.counties`, but no current timestamped migration creates those tables. The old schema file that once described them has been replaced by a do-not-apply notice. A clean replay therefore needs a reviewed, versioned baseline or a separately approved decision to retire/rework those legacy public-health operations.
