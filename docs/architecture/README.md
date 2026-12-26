@@ -158,4 +158,4 @@ The evaluation specification defines the staged path from synthetic engineering 
 
 ## 12. Synthetic evaluation metadata contract
 
-Stage 0 now has offline validators and synthetic fixtures for dataset releases, leakage-resistant split assignments, and evaluation-run lineage. The contract does not generate splits, calculate checksums, persist metadata, run models, or authorize real-data use. See [synthetic evaluation metadata contract](synthetic-evaluation-contract.md).
+Stage 0 now has offline validators and synthetic fixtures for dataset releases, deterministic subject-grouped split generation, and evaluation-run lineage. Split manifests receive canonical checksums; dataset/source bytes are not verified. The contract does not persist metadata, run models, or authorize real-data use. See [synthetic evaluation metadata contract](synthetic-evaluation-contract.md).
