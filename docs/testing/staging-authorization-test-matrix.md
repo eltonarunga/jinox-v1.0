@@ -37,6 +37,23 @@ Keep identities distinct when a test depends on separation of duties. A reviewer
 | Append-only history | Read permitted curation/review/release history | Update/delete attempts against immutable history rejected |
 | Audit | Successful and denied governance transitions produce expected records | Missing, mismatched, or cross-transaction audit records rejected |
 
+## Research API endpoint matrix
+
+All four research API route handlers use `getResearchContext`: a bearer token is validated by Supabase Auth, and the same user JWT is used for the subsequent RLS-protected query or RPC.
+
+| Route | Operation | Source-level access rule | Required staging assertion |
+|---|---|---|---|
+| `/api/research/projects` | GET | Returns only projects visible through project-membership RLS | Each member sees their own project; unrelated user and global admin without membership see none |
+| `/api/research/projects` | POST | Authenticated caller creates a project with their own `auth.uid()` as owner through an invoker RPC | New project owner and owner-membership row match caller; unauthenticated caller is rejected |
+| `/api/research/datasets` | GET | Project members can read dataset metadata | Owner, PI, researcher, reviewer and viewer can read only datasets in their projects; cross-project reads denied |
+| `/api/research/datasets` | POST | Dataset insert policy uses `research_can_manage_project` (owner/PI) and requires `created_by = auth.uid()` | Owner and PI can create in their project; researcher, reviewer, viewer and unrelated user cannot |
+| `/api/research/experiments` | GET | Initial migration policy remains `owner_id = auth.uid()` | Current source indicates owner-only visibility; PI positive case is pending role-intent decision |
+| `/api/research/experiments` | POST | Invoker RPC inserts experiment and audit row; both policies are owner-id-only in the initial migration | Owner succeeds; PI is expected to be denied by current source; non-manager roles denied; verify no partial experiment or audit row after denial |
+| `/api/research/governance/consents` | GET | Initial migration policy remains `owner_id = auth.uid()`; route error text says owner/PI | Owner succeeds; PI expected to be denied by current source until permission intent/policy is reconciled |
+| `/api/research/governance/consents` | POST | Invoker RPC inserts consent and audit row; both policies are owner-id-only in the initial migration | Owner succeeds; PI expected to be denied by current source; researcher, reviewer and viewer denied; verify no partial consent or audit row after denial |
+
+Global profile `admin` is not a project membership role. Global administration of profiles and the separate global asset-review workflow must not implicitly grant access to project datasets, experiments, consents, clinical assets or private storage objects.
+
 ## Role-policy alignment note
 
 The current SQL source is inconsistent: the project manager helper includes owners and principal investigators, and dataset policies use it, while experiment, consent and audit policies in the initial research-workspace migration remain owner-id-only. The API's consent error text suggests PI access, but source does not grant it through those policies. The PI positive cases in the integration suite deliberately expose this gap. Do not change RLS until product permission intent is explicitly approved; if PI access is intended, use a forward-only migration and test both table access and audited RPC transactions.
