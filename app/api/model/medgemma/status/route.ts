@@ -5,6 +5,8 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const config = getMedGemmaConfig();
+  const researchSmokeTestRouteEnabled =
+    config.enabled && process.env.MEDGEMMA_RESEARCH_SMOKE_TEST_ENABLED === "true";
 
   return NextResponse.json(
     {
@@ -15,9 +17,10 @@ export async function GET() {
         : config.reason === "feature_disabled"
           ? "disabled"
           : "configuration_required",
+      researchSmokeTestRouteEnabled,
       inferenceAvailable: false,
       clinicalUseEnabled: false,
-      note: "The provider adapter is not exposed as a clinical inference endpoint. Research use remains gated by validation, governance, and human review.",
+      note: "This endpoint reports configuration only; it does not contact the gateway or verify model inference. The separate research smoke-test route is synthetic-only and requires project authorization.",
     },
     { headers: { "Cache-Control": "no-store" } },
   );
