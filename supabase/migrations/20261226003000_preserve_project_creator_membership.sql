@@ -3,28 +3,6 @@
 -- in a dedicated staging project before applying; do not apply remotely as part
 -- of this PR or use this file to bypass the documented migration replay hold.
 
--- Serialize membership mutations across the preflight and trigger installation.
--- Supabase applies each migration transactionally, so this lock remains held until
--- the migration commits and the protecting trigger is active.
-lock table public.research_project_members in share row exclusive mode;
-
-do $
-begin
-  if exists (
-    select 1
-    from public.research_projects p
-    left join public.research_project_members m
-      on m.project_id = p.id
-     and m.user_id = p.owner_id
-     and m.role = 'owner'
-    where m.project_id is null
-  ) then
-    raise exception
-      'Project owner membership invariant is not satisfied; reconcile existing projects before applying this migration.';
-  end if;
-end;
-$$;
-
 create or replace function public.research_protect_project_owner_membership()
 returns trigger
 language plpgsql
@@ -71,11 +49,43 @@ $$;
 revoke all on function public.research_protect_project_owner_membership()
   from public, anon, authenticated, service_role;
 
-drop trigger if exists research_protect_project_owner_membership
-  on public.research_project_members;
+-- Install the protection before checking existing rows. CREATE TRIGGER takes a
+-- conflicting table lock, so any membership deletion already in flight completes
+-- before installation; the final invariant check then catches it. Deletions that
+-- begin after installation are rejected by the trigger.
+do $install$
+begin
+  if not exists (
+    select 1
+    from pg_trigger
+    where tgname = 'research_protect_project_owner_membership'
+      and tgrelid = 'public.research_project_members'::regclass
+      and not tgisinternal
+  ) then
+    execute $trigger$
+      create trigger research_protect_project_owner_membership
+      before delete or update of role
+      on public.research_project_members
+      for each row
+      execute function public.research_protect_project_owner_membership()
+    $trigger$;
+  end if;
+end;
+$install$;
 
-create trigger research_protect_project_owner_membership
-before delete or update of role
-on public.research_project_members
-for each row
-execute function public.research_protect_project_owner_membership();
+do $preflight$
+begin
+  if exists (
+    select 1
+    from public.research_projects p
+    left join public.research_project_members m
+      on m.project_id = p.id
+     and m.user_id = p.owner_id
+     and m.role = 'owner'
+    where m.project_id is null
+  ) then
+    raise exception
+      'Project owner membership invariant is not satisfied; reconcile existing projects before applying this migration.';
+  end if;
+end;
+$preflight$;
