@@ -708,15 +708,37 @@ test("project members and anonymous users cannot directly manufacture audit log 
   // Reuse a real dataset UUID as resource_id. It is valid for both the tracked UUID
   // and text variants; the schema must still be reconciled before this test is enabled.
   const probeResourceId = piManagementDataset;
+  const owner = clientFor(env.JINOX_TEST_OWNER_TOKEN);
+  const probeActions = [
+    "staging.direct_insert_probe",
+    "staging.cross_project_insert_probe",
+    "staging.anonymous_insert_probe",
+  ];
+
+  function assertPermissionDenied(error, message) {
+    assert.ok(error, message);
+    assert.equal(error.code, "42501",
+      `${message}; expected SQLSTATE 42501 (permission denied), received ${error.code}: ${error.message}`);
+  }
+
+  async function assertProbeDidNotPersist(action) {
+    const { data, error } = await owner.from("research_audit_logs")
+      .select("id").eq("project_id", piManagementProject)
+      .eq("resource_id", probeResourceId).eq("action", action);
+    assert.equal(error, null, `Could not verify audit probe state: ${error?.message}`);
+    assert.equal(data?.length, 0, `Denied audit probe ${action} must not persist`);
+  }
+
   const { error: memberInsertError } = await pi.from("research_audit_logs").insert({
     project_id: piManagementProject,
     actor_id: piAuth.user.id,
-    action: "staging.direct_insert_probe",
+    action: probeActions[0],
     resource_type: "research_dataset",
     resource_id: probeResourceId,
     details: { synthetic_only: true, probe: "member" },
   });
-  assert.ok(memberInsertError, "Project members must not insert audit rows directly");
+  assertPermissionDenied(memberInsertError, "Project members must not insert audit rows directly");
+  await assertProbeDidNotPersist(probeActions[0]);
 
   const unrelated = clientFor(env.JINOX_TEST_UNRELATED_TOKEN);
   const { data: unrelatedAuth, error: unrelatedAuthError } = await unrelated.auth.getUser();
@@ -725,12 +747,13 @@ test("project members and anonymous users cannot directly manufacture audit log 
   const { error: unrelatedInsertError } = await unrelated.from("research_audit_logs").insert({
     project_id: piManagementProject,
     actor_id: unrelatedAuth.user.id,
-    action: "staging.cross_project_insert_probe",
+    action: probeActions[1],
     resource_type: "research_dataset",
     resource_id: probeResourceId,
     details: { synthetic_only: true, probe: "unrelated-user" },
   });
-  assert.ok(unrelatedInsertError, "Unrelated authenticated users must not insert project audit rows");
+  assertPermissionDenied(unrelatedInsertError, "Unrelated authenticated users must not insert project audit rows");
+  await assertProbeDidNotPersist(probeActions[1]);
 
   const anonymous = createClient(env.JINOX_TEST_SUPABASE_URL, env.JINOX_TEST_SUPABASE_ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
@@ -738,12 +761,13 @@ test("project members and anonymous users cannot directly manufacture audit log 
   const { error: anonymousInsertError } = await anonymous.from("research_audit_logs").insert({
     project_id: piManagementProject,
     actor_id: piAuth.user.id,
-    action: "staging.anonymous_insert_probe",
+    action: probeActions[2],
     resource_type: "research_dataset",
     resource_id: probeResourceId,
     details: { synthetic_only: true, probe: "anonymous" },
   });
-  assert.ok(anonymousInsertError, "Anonymous clients must not insert audit rows");
+  assertPermissionDenied(anonymousInsertError, "Anonymous clients must not insert audit rows");
+  await assertProbeDidNotPersist(probeActions[2]);
 });
 test("principal investigator can register an audited dataset", {
   skip: !piManagementEnabled ? "Set the dedicated staging PI project/dataset IDs and base authorization fixtures." : false,
