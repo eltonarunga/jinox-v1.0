@@ -81,20 +81,20 @@ Define task types, label schemas, rubrics, guideline versions, examples, uncerta
 **Acceptance:** Every annotation references exact schema/guideline versions; changes do not silently reinterpret historical labels; task definitions are testable and documented.
 
 ### JX-010 — Annotation assignment and workload operations
-**Status:** Pending · **Milestone:** M2  
-Complete work-unit creation, assignment, reassignment, eligibility, and workload views for authorized project managers.
+**Status:** In progress — basic queued-item assignment UI implemented; workforce and database hardening remain · **Milestone:** M2  
+The current annotation page lets owners/PIs assign or unassign queued items to project researchers. It updates only `assigned_to` and disables the control after work begins. The tracked database migration still grants direct status updates to authenticated users, and workload views, eligibility/qualification operations, audited active-item reassignment, and staging verification remain incomplete.
 
 **Acceptance:** Only eligible users receive tasks; annotators see assigned work only; assignment changes are audited; revoked members lose access.
 
 ### JX-011 — Annotation workspace and revision history
-**Status:** Pending · **Milestone:** M2  
-Deliver focused annotation interfaces for supported modalities with draft/save/submit states, keyboard/accessibility support, and immutable submitted revisions.
+**Status:** In progress — basic structured annotation and revision workflow implemented; broader modality and acceptance work remains · **Milestone:** M2  
+The current workspace supports structured labels/notes, draft save, submission, and revision-aware editing through the database workflow. Modality-specific tools, versioned task guidelines, keyboard/accessibility acceptance, and staging verification remain incomplete.
 
 **Acceptance:** User input is preserved safely; submissions retain actor and timestamp; revisions are traceable; permission boundaries are tested.
 
 ### JX-012 — Independent QA, review, and adjudication
-**Status:** Pending · **Milestone:** M3  
-Build reviewer queues, independent review, sampling, disagreement, change requests, adjudication, and quality reporting.
+**Status:** In progress — independent review foundation implemented; full QA operations remain incomplete · **Milestone:** M3  
+The current source includes a reviewer queue and an independent accept/changes-requested/reject operation with reviewer authorization, self-review denial, review history, and item-state transition. Sampling, disagreement management, adjudication, gold/reference sets, agreement metrics, quality reporting, and staging verification remain incomplete.
 
 **Acceptance:** Self-review is blocked in UI and database; reviewer rationale is captured; disagreement history is retained; agreement metrics define method, denominator, and sample.
 
