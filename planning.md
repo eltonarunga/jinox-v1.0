@@ -176,6 +176,8 @@ Exit criteria:
 ### M6 — Advanced scientific research (gated)
 **Objective:** Explore multimodal foundation models, genomics, simulation, and clinical AI only after the data foundation is credible.
 
+The proposal-aligned research vision is decomposed in [the Google.org AI for Science vision-to-capability roadmap](docs/strategy/google-org-ai-for-science-vision-roadmap.md). It maps the six proposed layers to the current repository boundary, prerequisites, conditional 24-month work packages, and evidence gates. It does not change the near-term data-operations product priority or represent proposal targets as achieved results.
+
 Exit criteria:
 - Approved research protocols and data-use rights.
 - Representative, quality-controlled datasets.
