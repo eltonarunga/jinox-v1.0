@@ -128,7 +128,7 @@ The following foundations are recorded as implemented in the repository history,
 
 ## 5. Gate A identity and multi-user access source audit — 2026-12-27
 
-**Review basis:** Merged source audit PR [#159](https://github.com/eltonarunga/jinox-v1.0/pull/159), merge commit `89c411b58083c777c80290fe46f66088eec68145`; staging runbook PR [#167](https://github.com/eltonarunga/jinox-v1.0/pull/167), merge commit `5d80ec78ec6b0d459c8ee20fdf54ede364f8dff4).  
+**Review basis:** Merged source audit PR [#159](https://github.com/eltonarunga/jinox-v1.0/pull/159), merge commit `89c411b58083c777c80290fe46f66088eec68145`; staging runbook PR [#167](https://github.com/eltonarunga/jinox-v1.0/pull/167), merge commit `5d80ec78ec6b0d459c8ee20fdf54ede364f8dff4`).  
 **Environment:** GitHub source review only. No staging identities, staging database, or production authentication were exercised.  
 **Result:** Gate A remains **In progress**. Source foundations and test procedures are documented, but deployed authorization and multi-user acceptance are not verified.
 
