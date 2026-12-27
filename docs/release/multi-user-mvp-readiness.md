@@ -88,12 +88,14 @@ Never mark a task complete because a screen exists, a test was skipped, or an im
 **Gate D source-audit note — 2026-12-27:** Current source includes approved-asset dataset-item creation, queued-only assignment UI that changes only `assigned_to`, draft/save/submit annotation operations, an independent review queue and decision RPC, curation events, and a hashed metadata release manifest. The full operating workflow is not complete: workforce qualification/workload, versioned task templates and guidelines, sampling/adjudication/agreement analytics, export-grade packages, and customer delivery remain incomplete. The seven-case annotation workflow suite and two-session release-concurrency procedure require reconciled staging schema and disposable synthetic fixtures; their documentation is not evidence that they ran. Source review only; no staging database or identities were exercised. Gate D remains unchecked.
 
 ### Gate E — Engineering and operational readiness (P1)
-- [ ] Clean dependency install succeeds from the lockfile.
-- [ ] Unit tests pass.
-- [ ] Type checking passes.
-- [ ] Lint passes (known non-blocking warnings are documented).
-- [ ] Production build passes.
-- [ ] Dependency/security audit passes with critical/high findings failing CI.
+- [x] Clean dependency install succeeds from the lockfile.
+- [x] Unit tests pass.
+- [x] Type checking passes.
+- [x] Lint passes (known non-blocking warnings are documented).
+- [x] Production build passes.
+- [x] Dependency/security audit passes with critical/high findings failing CI.
+
+**Gate E automated-check evidence — 2026-12-27:** The six checks above passed on PR #164 head `e8382198cd0e2d4a927e45ef609c43624757fe56`: CI run `52084316986` completed dependency installation, unit tests, type checking, lint, and production build successfully; dependency audit run `52084316962` passed its critical/high vulnerability gate. The ordinary CI integration-test step completed, but staging fixture execution is not established by that result and is not counted as verified here. Staging integration, deployment configuration review, monitoring/recovery, and clean-session smoke testing remain unchecked.
 - [ ] Staging integration tests run and pass; skipped tests are reported as not run.
 - [ ] Production environment variables and deployment configuration are reviewed.
 - [ ] Monitoring, alerting, backup, restore, and incident response are exercised or have documented owners and runbooks.
@@ -188,6 +190,7 @@ Update this table whenever a checklist item changes status.
 | 2026-12-26 | Gate A identity and access source audit | In progress | `f8bfb362d438580245a292f335526ede056edbca`; audit PR pending | GitHub source review only; no staging identities used | OAuth, middleware, bearer-token helper, role layers, membership policies and staging test definitions inspected. Implementation is not deployment verification; session lifecycle, positive owner membership operations, complete role matrix and cross-user staging isolation remain unverified. | Reconcile staging schema/migration history, provision synthetic fixtures, extend and run strict staging tests |
 | 2026-12-27 | Gate C storage and asset-integrity source audit | In progress | PR [#162](https://github.com/eltonarunga/jinox-v1.0/pull/162), merged as `6e17b696f4e7b18c78709d580bc1c2c9fa0ef275` | GitHub source review only; no Supabase project queried and no storage objects touched | Tracked migrations leave owner-scoped Storage-object UPDATE/DELETE policies after metadata hardening; browser MIME/extension checks are not content inspection. Effective deployed policies, overwrite/delete behaviour, signed URL expiry, malware scanning and de-identification remain unverified. | Reconcile staging Storage policies/grants; add disposable-object tests; implement forward-only policy migration after schema review; keep real-data intake disabled |
 | 2026-12-27 | Gate D annotation workflow source review | In progress | PR [#163](https://github.com/eltonarunga/jinox-v1.0/pull/163), merged as `75c754ea595afdcf9e4764ed6db5b441c18c5aca` | GitHub source review only; no staging database or identities used | Confirmed state-neutral queued assignment UI, draft/save/submit, independent review RPC, curation events, and hashed metadata release manifest. Current frontend boundary is implemented, but direct DB status grants remain in source; complete workforce, task-template, QA/adjudication, export and delivery operations are incomplete. Staging workflow and release-concurrency tests are documented but not executed in this review. | Reconcile staging schema; implement reviewed status-write migration; run annotation and release concurrency suites with disposable synthetic fixtures; scope remaining M2/M3 workflow work |
+| 2026-12-27 | Gate E automated engineering checks | Implemented — verified in CI | PR [#164](https://github.com/eltonarunga/jinox-v1.0/pull/164), head `e8382198cd0e2d4a927e45ef609c43624757fe56` | GitHub Actions CI; no staging identities or database used | Locked dependency install, unit tests, type check, lint, production build and critical/high dependency audit passed (CI run `52084316986`; audit run `52084316962`). Ordinary CI integration step is not treated as staging evidence because fixtures may be absent. | Run strict staging workflow with required fixtures; review deployment configuration; document and exercise monitoring, backup/restore, incident response; complete clean-session smoke test |
 
 ## 7. Session handoff protocol
 
