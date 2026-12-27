@@ -4,7 +4,7 @@
 
 **Status:** In progress — readiness has not yet been demonstrated.
 **Owner:** Product/engineering
-**Last reviewed:** 2026-12-26
+**Last reviewed:** 2026-12-27
 **Target:** Controlled MVP release after all P0 gates pass.
 
 > **Release claim rule:** Do not describe JinoX as a secure, production-ready multi-user platform until the critical acceptance tests in this document have passed in a dedicated staging environment and the evidence is linked here. A completed UI, source-code review, ordinary CI pass, or skipped integration suite is not sufficient.
@@ -71,6 +71,8 @@ Never mark a task complete because a screen exists, a test was skipped, or an im
 - [ ] Secrets are server-only, rotated where required, and absent from source, client bundles, logs, and test artifacts.
 - [ ] Retention, deletion, backup, restore, and incident response responsibilities are documented.
 - [ ] Real patient data remains disabled until legal basis, ethics/consent, de-identification, and technical controls are approved.
+
+**Gate C source-audit note — 2026-12-27:** The tracked migration chain creates a private clinical-assets bucket and constrains upload metadata, but the original owner-scoped Storage-object UPDATE and DELETE policies remain after the later intake-hardening migration. This may allow a user to replace or remove a registered object while its metadata/review history remains. The finding is source-only; effective staging policies are unverified. See [Storage access and asset-integrity source audit](../testing/storage-access-source-audit.md). Gate C remains unverified; do not enable real-patient-data intake.
 
 ### Gate D — Core workflow acceptance (P1)
 - [ ] Project creation and membership management work for authorized roles.
@@ -182,6 +184,7 @@ Update this table whenever a checklist item changes status.
 |---|---|---|---|---|---|---|
 | 2026-12-26 | Initial baseline recorded | In progress | main at recorded baseline | Source/history review only | Staging schema, RLS and multi-user tests not verified | Begin Gate A and obtain sanitized staging evidence |
 | 2026-12-26 | Gate A identity and access source audit | In progress | `f8bfb362d438580245a292f335526ede056edbca`; audit PR pending | GitHub source review only; no staging identities used | OAuth, middleware, bearer-token helper, role layers, membership policies and staging test definitions inspected. Implementation is not deployment verification; session lifecycle, positive owner membership operations, complete role matrix and cross-user staging isolation remain unverified. | Reconcile staging schema/migration history, provision synthetic fixtures, extend and run strict staging tests |
+| 2026-12-27 | Gate C storage and asset-integrity source audit | In progress | `61996e698e8fcd5092dd204259e3efca960300cd`; audit PR in progress | GitHub source review only; no Supabase project queried and no storage objects touched | Tracked migrations leave owner-scoped Storage-object UPDATE/DELETE policies after metadata hardening; browser MIME/extension checks are not content inspection. Effective deployed policies, overwrite/delete behaviour, signed URL expiry, malware scanning and de-identification remain unverified. | Reconcile staging Storage policies/grants; add disposable-object tests; implement forward-only policy migration after schema review; keep real-data intake disabled |
 
 ## 7. Session handoff protocol
 
