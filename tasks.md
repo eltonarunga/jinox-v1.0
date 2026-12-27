@@ -172,9 +172,9 @@ Explore model suggestions only after representative human-reviewed reference dat
 
 ### JX-024 — Advanced scientific AI, genomics, and simulation
 **Status:** Future / gated · **Milestone:** M6  
-Research additional scientific capabilities only under separate approved protocols and validated methods.
+The proposal-aligned six-layer research vision is decomposed in [the Google.org AI for Science vision-to-capability roadmap](docs/strategy/google-org-ai-for-science-vision-roadmap.md). It covers the proposed multimodal dataset, foundation model, digital-twin simulation, genomic risk research, low-resource diagnostics, and climate-health intelligence, with current-state boundaries, staged prerequisites, and validation gates. This is a roadmap, not an implemented capability or commitment to deliver all six layers in 24 months.
 
-**Acceptance:** Dedicated ethics, consent, access, and security review; independent scientific and safety evaluation; regulatory assessment before clinical deployment.
+**Acceptance:** Dedicated ethics, consent, access, and security review; independent scientific and safety evaluation; task-specific validation; regulatory assessment before clinical deployment. No proposal target is reported as achieved without independently reviewable evidence.
 
 ## Completed recently
 
