@@ -180,13 +180,13 @@ The proposal-aligned six-layer research vision is decomposed in [the Google.org 
 
 - [x] Documented the proposed versioned evaluation registry, split-membership confidentiality, evaluation-custodian role, RLS/RPC controls, and migration gates. Source-only design; schema implementation remains blocked and no database was changed.
 - [x] Added Stage 0 synthetic dataset-release and evaluation-run metadata validators plus deterministic subject-grouped split generation, canonical split checksums, and synthetic-only unit fixtures. This is an offline contract, not a persisted registry or model evaluation runner.
-- [x] Consolidated primary navigation and simplified existing workflow pages — [PR #39](https://github.com/eltonarunga/jinox-v1.0/pull/39).
+- [x] Consolidated primary navigation and simplified workflow pages — [PR #39](https://github.com/eltonarunga/jinox-v1.0/pull/39).
 - [x] Cleaned annotation/environment page lint issues, corrected effect dependencies, and improved private asset preview handling — [PR #40](https://github.com/eltonarunga/jinox-v1.0/pull/40).
 - [x] Hardened public Supabase URL validation, added unit tests, and corrected environment template guidance — [PR #42](https://github.com/eltonarunga/jinox-v1.0/pull/42).
 - [x] Hardened GitHub Actions permissions/concurrency and moved CI to reproducible npm ci installs — [PRs #54–#58](https://github.com/eltonarunga/jinox-v1.0/pulls?q=is%3Apr+is%3Amerged).
 - [x] Removed the generic service-role client from the public screening write path — [PR #57](https://github.com/eltonarunga/jinox-v1.0/pull/57).
 - [x] Removed unverified seeded-data fallbacks and documented data-governance requirements — [PR #60](https://github.com/eltonarunga/jinox-v1.0/pull/60).
-- [x] Added scheduled dependency auditing and retained machine-readable plus human-readable audit artifacts — [PR #61](https://github.com/eltonarunga/jinox-v1.0/pulls?q=is%3Apr+is%3Amerged).
+- [x] Added scheduled dependency auditing and retained machine-readable plus human-readable audit artifacts — [PR #61](https://github.com/eltonarunga/jinox-v1.0/pull/61).
 - [x] Updated the TypeScript ESLint dependency chain — [PR #62](https://github.com/eltonarunga/jinox-v1.0/pull/62).
 - [x] Patched PostCSS, postcss-selector-parser, and source-map-js dependencies without a Tailwind/Next.js major migration — [PR #63](https://github.com/eltonarunga/jinox-v1.0/pull/63).
 - [x] Documented the controlled dataset export architecture, explicitly distinguishing metadata releases from actual export packages — [PR #69](https://github.com/eltonarunga/jinox-v1.0/pull/69).
