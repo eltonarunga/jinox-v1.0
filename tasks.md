@@ -1,7 +1,7 @@
 # JinoX AI — Product and engineering backlog
 
 **Status:** Active backlog  
-**Last reviewed:** 2026-12-24  
+**Last reviewed:** 2026-12-27  
 **Prioritization:** P0 = security/release blocker; P1 = core data operations; P2 = model development and scale; P3 = gated research expansion
 
 This backlog is organized around JinoX's AI data operations business: collect, curate, annotate, quality-check, deliver datasets, then support model training and evaluation. See [the product operating model](docs/product/operating-model.md) and [roadmap](planning.md).
@@ -44,13 +44,13 @@ CI installs from the committed lockfile using `npm ci`. The lockfile was regener
 
 ### JX-004 — Staging authentication, RLS, and storage verification
 **Status:** In progress — source-level hardening merged; remote staging verification pending · **Milestone:** M1  
-PR #127 removed the research-workspace migration's dependency on the deprecated schema helper and replaced the stale prototype `schema.sql` with a do-not-apply notice. PR #128 removed permissive legacy membership RLS policies that had remained OR-combined with later owner-only policies, and added a principal-investigator regression test. The strict staging workflow now requires the annotation workflow fixtures and PI identity. A subsequent source audit found that migrations 3–4 still reference legacy `counties`, `model_versions`, and `dataset_snapshots` tables with no current versioned creation path; clean replay is therefore held pending a reviewed baseline decision. See [the migration inventory and baseline reconciliation](docs/database/migration-inventory-and-baseline-reconciliation.md) and the [field-level legacy baseline proposal](docs/database/legacy-public-health-baseline-proposal.md). The proposal distinguishes current API read dependencies from the unused model-metrics compatibility table and conditions anon read on explicit data-owner approval. Apply nothing to a remote project until the baseline and migration history are reconciled. No remote Supabase database was inspected or modified during this refactor.
+PR #127 removed the research-workspace migration's dependency on the deprecated schema helper and replaced the stale prototype `schema.sql` with a do-not-apply notice. PR #128 removed permissive legacy membership RLS policies that had remained OR-combined with later owner-only policies, and added a principal-investigator regression test. The strict staging workflow now requires the annotation workflow fixtures and PI identity. A subsequent source audit found that migrations 3–4 still reference legacy `counties`, `model_versions`, and `dataset_snapshots` tables with no current versioned creation path; clean replay is therefore held pending a reviewed baseline decision. See [the migration inventory and baseline reconciliation](docs/database/migration-inventory-and-baseline-reconciliation.md) and the [field-level legacy baseline proposal](docs/database/legacy-public-health-baseline-proposal.md). The proposal distinguishes current API read dependencies from the unused model-metrics compatibility table and conditions anon read on explicit data-owner approval. The 2026-12-27 [Storage access and asset-integrity source audit](docs/testing/storage-access-source-audit.md) also identifies tracked owner UPDATE/DELETE policies on Storage objects that are not removed by the later asset-intake hardening; effective deployed policies remain unverified. Apply nothing to a remote project until the baseline, migration history, and Storage grants/policies are reconciled. No remote Supabase database was inspected or modified during this refactor.
 
 **Acceptance:** Cross-user/project access is denied; role scenarios are verified; signed URL expiry and storage paths are tested; applied migration inventory is recorded.
 
 ### JX-005 — Secure collection and file intake
 **Status:** Pending · **Milestone:** M1  
-Implement server-side file signature/content inspection, malware scanning, quarantine, safe archive handling, and a documented DICOM/medical-image de-identification approach.
+Implement server-side file signature/content inspection, malware scanning, quarantine, safe archive handling, and a documented DICOM/medical-image de-identification approach. The 2026-12-27 [Storage access and asset-integrity source audit](docs/testing/storage-access-source-audit.md) also records the need to remove post-upload object overwrite and registered-object deletion paths while preserving cleanup of unregistered orphan uploads. No fix is merged or staging-verified.
 
 **Acceptance:** Checks do not rely only on browser/MIME/extension; malformed, oversized, and malicious files are rejected; de-identification is validated; real-data limitations are explicit.
 
