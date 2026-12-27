@@ -126,61 +126,64 @@ The following foundations are recorded as implemented in the repository history,
 
 **Known unverified/blocking areas:** deployed Supabase schema and migration history; staging RLS and cross-user authorization; storage access/expiry; complete secure file inspection/de-identification; full multi-user end-to-end acceptance; operational recovery evidence.
 
-## 5. Gate A source audit — 2026-12-26
+## 5. Gate A identity and multi-user access source audit — 2026-12-27
 
-**Review commit:** `f8bfb362d438580245a292f335526ede056edbca`  
-**Environment:** Repository source review only; no staging or production authentication was exercised.  
-**Result:** Source foundations identified. Gate A remains **In progress**; no acceptance checkbox is verified by this review.
+**Review basis:** Merged source audit PR [#159](https://github.com/eltonarunga/jinox-v1.0/pull/159), merge commit `89c411b58083c777c80290fe46f66088eec68145`; staging runbook PR [#167](https://github.com/eltonarunga/jinox-v1.0/pull/167), merge commit `5d80ec78ec6b0d459c8ee20fdf54ede364f8dff4`.  
+**Environment:** GitHub source review only. No staging identities, staging database, or production authentication were exercised.  
+**Result:** Gate A remains **In progress**. Source foundations and test procedures are documented, but deployed authorization and multi-user acceptance are not verified.
 
 ### Identity and role model found in source
 
-The repository has two distinct role layers. Do not collapse them into one permission list. A further source-level risk needs explicit testing: the membership migration permits an owner to delete membership rows while they are an owner, and no last-owner/self-removal guard was found in the reviewed membership migrations. If the only owner removes themselves, the project may become orphaned because subsequent membership-management policies require an existing owner membership. Treat this as a potential authorization/availability defect, not as a confirmed deployed exploit, until reproduced in disposable staging.
+The repository has two distinct role layers. Do not collapse them into one permission list.
 
 | Layer | Values found in source | Intended scope |
 |---|---|---|
 | Global profile access level | `member`, `researcher`, `clinician`, `admin` | Account profile and global administrator functions |
 | Project membership role | `owner`, `principal_investigator`, `researcher`, `reviewer`, `viewer` | Access to one research project and its governed resources |
 
-A global `researcher` profile is not, by itself, proof of membership in a project. A `clinician` profile is not a project role or professional credential verification. The global `admin` role is separate from project ownership. Project owners can manage membership; principal investigators are included in the project-management helper for selected operations but the membership RLS policies reserve add/change/remove operations to owners.
+A global `researcher` profile is not proof of project membership. A `clinician` profile is not a project role or professional credential verification. The global `admin` role is separate from project ownership.
 
 ### Source findings
 
-| Gate A area | Source evidence | Source-review status | What remains unverified |
-|---|---|---|---|
-| Sign-in and callback | Google OAuth in `app/login/page.tsx`; authorization-code exchange and cookie handling in `app/auth/callback/route.ts` | Implemented — unverified | Successful staging sign-in, callback cookie persistence, provider failure and concurrent independent accounts |
-| Protected pages | `middleware.ts` calls Supabase `auth.getUser()`; protected pages fail closed when auth cannot be verified | Implemented — unverified | Session refresh, expiry, revoked-token behaviour and access after role/membership changes in staging |
-| Research API identity | `lib/research-auth.ts` validates the bearer token with `auth.getUser(token)` and reuses that JWT for RLS queries | Implemented — unverified | Live endpoint tests for missing, invalid, expired and revoked tokens; every RPC's deployed authorization |
-| Project membership | `20261028205400_annotation_assignment_access.sql` defines membership roles and owner-only membership mutation policies; `20261224002000_harden_project_membership_rls.sql` removes permissive legacy policies | Implemented — unverified | Deployed policy state, positive owner add/change/remove tests, cross-project denial and revocation timing |
-| Global profile roles | `20261028001000_profiles_roles_admin.sql` defaults new profiles to `member`, limits profile reads/updates with RLS, and guards role changes with a trigger | Implemented — unverified | Deployed trigger/policy behaviour, admin bootstrap state, role-change auditability and self-demotion recovery |
-| Sign-out | `components/site-navigation.tsx` calls `signOut({ scope: "local" })` | Implemented — unverified | Confirm local sign-out clears the current browser session; separately define and test what revokes other sessions |
-| Public routes and APIs | `/`, `/login`, `/privacy`, `/terms` are public; `/api/research/*` performs bearer validation; county/environment summary endpoints are unauthenticated read paths | Implemented — unverified | Confirm public datasets contain only approved public information and deployed RLS prevents private data exposure |
+- Google OAuth is initiated in `app/login/page.tsx`; the callback exchanges the authorization code and handles cookies in `app/auth/callback/route.ts`.
+- `middleware.ts` calls Supabase `auth.getUser()`; protected pages fail closed when authentication cannot be verified.
+- `lib/research-auth.ts` validates bearer tokens with `auth.getUser(token)` and reuses the user's JWT for RLS-backed queries.
+- Project membership roles and owner-only membership mutation policies are defined in the reviewed membership migrations. The hardening migration `20261224002000_harden_project_membership_rls.sql` removes permissive legacy membership policies.
+- Global profile roles are defaulted and constrained by `20261028001000_profiles_roles_admin.sql`, including a trigger guarding role changes.
+- The navigation uses Supabase `signOut({ scope: "local" })`. This signs out the current browser session; it does not sign out other devices. Refresh-token revocation for local scope is best-effort, and already-issued access JWTs remain valid until expiry. Treat global session revocation as a separate requirement, not as a property of local logout.
+- Public routes include `/`, `/login`, `/privacy`, and `/terms`; research APIs validate bearer tokens. Public county/environment summary endpoints require a separate review of the data they expose.
 
-The root overview at `/` is public in middleware and currently renders navigation/workflow descriptions rather than user-specific project records. Do not treat the public overview as a private workspace page.
+### Authorization and audit-integrity caveats
 
-### Gate A test coverage gaps identified
+**Potential owner self-removal:** The reviewed membership policies do not establish a last-owner or canonical-creator self-removal safeguard. If the project creator removes their own owner membership, project-role helpers and membership-management policies may stop recognizing that creator as an owner, potentially stranding membership administration. Older `owner_id`-based policies remain on some tables, so this does not prove every project operation becomes inaccessible. This is a source-level availability/authorization risk, not a confirmed deployed exploit. PR #160 contains a gated regression-test design, but remains open, stale/diverged from `main`, and must not be merged as-is.
 
-The checked-in staging suite `tests/integration/research-access.test.mjs` includes project/dataset visibility for owner, researcher, reviewer and viewer; unrelated-user denial; a principal-investigator negative test for membership promotion and membership changes; assignment visibility; asset access; self-review restrictions; and other research workflow checks.
+**Audit-log provenance:** The tracked migration `20261026_secure_research_mvp.sql` defines `research_audit_insert_actor`, a permissive INSERT policy allowing self-attributed rows when `actor_id = auth.uid()` and the project is null or the caller is a member. The later owner-only policy in `20261027000000_research_workspace.sql` does not narrow that earlier policy because permissive policies are OR-combined. However, no tracked migration grants `INSERT` on this table to `authenticated`; whether the policy path is exercisable depends on effective table privileges/default privileges. This is a policy/grant reconciliation blocker, not a confirmed direct-insert capability or deployed exploit. The source finding and caveat are recorded in [PR #168](https://github.com/eltonarunga/jinox-v1.0/pull/168), merged as `c675408bf19d96533fe008dddb472b6e6ec7b176`. Do not implement or apply a policy fix until sanitized staging schema, migration history, and effective grants are reconciled.
 
-The following Gate A acceptance evidence is still missing or not established by source review:
+### Staging test coverage and required evidence
 
-- Two independent users authenticating concurrently and being unable to cross-read or infer each other's private project resources.
-- Positive owner membership add/change/remove operations, paired with negative tests for every non-owner role; explicit tests that prevent the final owner from demoting or removing themselves and verify recovery/transfer of ownership.
-- Session refresh, expiry, revoked-token rejection, and post-removal access behaviour, including the documented effect of already-issued signed URLs.
-- A complete endpoint/RPC role matrix for owner, principal investigator, researcher, reviewer, viewer, global admin and unrelated user.
-- A verified staging run with the full fixture set and zero skipped required tests.
-- A confirmed deployed schema/migration inventory and RLS policy state for the staging project.
+The checked-in `tests/integration/research-access.test.mjs` covers several role-based visibility, unrelated-user denial, assignment, asset access, and self-review scenarios. Source presence is not proof those tests have run against a real staging project.
 
-The dedicated workflow `.github/workflows/staging-integration.yml` requires a large set of staging secrets and fixtures. Ordinary CI may skip integration cases when these are absent; such a green CI result is not Gate A evidence. The staging workflow has not been run as part of this source audit.
+The strict staging workflow is documented in [the strict staging authorization runbook](../testing/strict-staging-authorization-runbook.md). PR #167's runbook inventory was compared with the workflow: all 40 referenced workflow secrets are listed. The runbook requires dedicated synthetic identities and fixtures; it does not claim that a strict run has occurred.
+
+Still required before Gate A can be verified:
+
+- Two independent users authenticating concurrently, with cross-user and cross-project read/write/enumeration denial.
+- Positive owner membership add/change/remove tests and explicit denial of canonical project creator self-removal/demotion, after a reviewed safeguard exists.
+- A complete endpoint/RPC role matrix for owner, principal investigator, researcher, reviewer, viewer, global admin, and unrelated user.
+- Session refresh, expiry, local logout, other-device session persistence, access-token expiry after refresh-token revocation, and post-membership-removal access tests.
+- Audit-write architecture and effective privilege/policy reconciliation, including direct-write denial and exactly-one-event assertions for approved operations.
+- A strict staging workflow run with all required synthetic fixtures configured and zero skipped required tests.
+- A sanitized deployed schema/migration inventory and effective RLS/grant review.
 
 ### Next Gate A actions
 
-1. Obtain and review a sanitized staging migration-history export and schema snapshot; preserve the existing migration replay hold until legacy dependencies are reconciled.
-2. Provision dedicated synthetic staging identities for owner, principal investigator, researcher, reviewer, viewer, global admin, and unrelated user, plus disposable project/dataset/asset fixtures.
-3. Review and address the potential last-owner/self-removal invariant before release; extend the staging suite to cover positive owner membership operations, denial of final-owner demotion/removal, concurrent user isolation, session expiry/revocation, and the full endpoint/RPC role matrix.
-4. Run the strict `jinox-staging` workflow and record the exact run, test count, skipped count, identities/roles, and outcome.
-5. Only then update the relevant Gate A checkboxes and status to `Verified`.
+1. Obtain and review a sanitized staging schema snapshot, applied migration-history export, and effective table grants/RLS policies. Do not use production as a substitute.
+2. Resolve legacy migration dependencies and confirm the staging baseline before generating any forward-only migration.
+3. Approve and implement the canonical-owner safeguard and audit-writer design only after schema reconciliation; keep tests gated until the corresponding migration is installed on disposable staging.
+4. Provision dedicated synthetic staging identities and fixtures, then execute the strict workflow from the runbook.
+5. Record the exact workflow run, test count, skipped count, roles/identities, and results. Only then change relevant Gate A checkboxes/status.
 
-No remote Supabase query, migration, RLS change, storage-policy change, or data mutation was performed during this audit.
+No remote Supabase query, migration, RLS change, Storage-policy change, or data mutation was performed during these source audits.
 
 ## 6. Evidence register
 
@@ -190,10 +193,12 @@ Update this table whenever a checklist item changes status.
 |---|---|---|---|---|---|---|
 | 2026-12-26 | Initial baseline recorded | In progress | main at recorded baseline | Source/history review only | Staging schema, RLS and multi-user tests not verified | Begin Gate A and obtain sanitized staging evidence |
 | 2026-12-26 | Gate A identity and access source audit | In progress | `f8bfb362d438580245a292f335526ede056edbca`; audit PR pending | GitHub source review only; no staging identities used | OAuth, middleware, bearer-token helper, role layers, membership policies and staging test definitions inspected. Implementation is not deployment verification; session lifecycle, positive owner membership operations, complete role matrix and cross-user staging isolation remain unverified. | Reconcile staging schema/migration history, provision synthetic fixtures, extend and run strict staging tests |
+| 2026-12-27 | Gate A identity and multi-user access source audit (updated) | In progress | PR [#170](https://github.com/eltonarunga/jinox-v1.0/pull/170), reviewed head `03a5b485b06810c4f911b2f4434fe8165bfb583b`; source inputs PRs [#159](https://github.com/eltonarunga/jinox-v1.0/pull/159), [#167](https://github.com/eltonarunga/jinox-v1.0/pull/167), [#168](https://github.com/eltonarunga/jinox-v1.0/pull/168) | GitHub source review only; no staging identities, database, or production authentication used | Reconciles global profile roles vs project roles; documents OAuth/middleware/JWT source path, local-only logout semantics, potential owner self-removal lockout, and the audit-log policy/grant distinction. Staging and deployed grants remain unverified. | Review and merge PR #170 after CI/review; obtain sanitized staging schema/history/grants; resolve owner safeguard and audit writer; run strict multi-user staging tests with synthetic fixtures |
 | 2026-12-27 | Gate C storage and asset-integrity source audit | In progress | PR [#162](https://github.com/eltonarunga/jinox-v1.0/pull/162), merged as `6e17b696f4e7b18c78709d580bc1c2c9fa0ef275` | GitHub source review only; no Supabase project queried and no storage objects touched | Tracked migrations leave owner-scoped Storage-object UPDATE/DELETE policies after metadata hardening; browser MIME/extension checks are not content inspection. Effective deployed policies, overwrite/delete behaviour, signed URL expiry, malware scanning and de-identification remain unverified. | Reconcile staging Storage policies/grants; add disposable-object tests; implement forward-only policy migration after schema review; keep real-data intake disabled |
 | 2026-12-27 | Gate D annotation workflow source review | In progress | PR [#163](https://github.com/eltonarunga/jinox-v1.0/pull/163), merged as `75c754ea595afdcf9e4764ed6db5b441c18c5aca` | GitHub source review only; no staging database or identities used | Confirmed state-neutral queued assignment UI, draft/save/submit, independent review RPC, curation events, and hashed metadata release manifest. Current frontend boundary is implemented, but direct DB status grants remain in source; complete workforce, task-template, QA/adjudication, export and delivery operations are incomplete. Staging workflow and release-concurrency tests are documented but not executed in this review. | Reconcile staging schema; implement reviewed status-write migration; run annotation and release concurrency suites with disposable synthetic fixtures; scope remaining M2/M3 workflow work |
 | 2026-12-27 | Gate E automated engineering checks | Implemented — verified in CI | PR [#164](https://github.com/eltonarunga/jinox-v1.0/pull/164), head `e8382198cd0e2d4a927e45ef609c43624757fe56` | GitHub Actions CI; no staging identities or database used | Locked dependency install, unit tests, type check, lint, production build and critical/high dependency audit passed (CI run `52084316986`; audit run `52084316962`). Ordinary CI integration step is not treated as staging evidence because fixtures may be absent. | Run strict staging workflow with required fixtures; review deployment configuration; document and exercise monitoring, backup/restore, incident response; complete clean-session smoke test |
 | 2026-12-27 | Gate E post-merge verification | Implemented — verified in CI | PR [#165](https://github.com/eltonarunga/jinox-v1.0/pull/165), merged main commit `f08e18ea39890bcaa73476de73e38ebb54f80ef1`; evidence correction PR [#166](https://github.com/eltonarunga/jinox-v1.0/pull/166) | GitHub Actions CI; no staging identities or database used | Post-merge CI run `52090599289` passed install, unit tests, ordinary integration step, type check, lint and production build; dependency audit run `52090599325` passed. Integration-step completion does not prove staging fixtures executed; no strict staging result is claimed. | Run strict staging workflow with required fixtures; complete deployment configuration, monitoring/recovery and clean-session checks |
+| 2026-12-27 | Gate E post-merge verification for PR #169 | Implemented — verified in CI | PR [#169](https://github.com/eltonarunga/jinox-v1.0/pull/169), merged main commit `569f4f956726adfe65d0ab5b7b179c1d0eeb85d2` | GitHub Actions CI and dependency audit; no staging identities or database used | Post-merge CI run `52095557049` passed unit tests, ordinary integration step, type check, lint and production build; dependency audit run `52095556993` passed; Vercel commit status succeeded. Ordinary integration-step completion does not prove staging fixtures executed. | Run the strict staging workflow with required fixtures; complete deployment configuration, monitoring/recovery and clean-session checks |
 | 2026-12-27 | Audit-log integrity source finding documented and merged (P1) | Blocked — source-level issue; deployed state unverified | PR [#168](https://github.com/eltonarunga/jinox-v1.0/pull/168), merged as `c675408bf19d96533fe008dddb472b6e6ec7b176` | GitHub source review and post-merge GitHub Actions/Vercel checks; no staging identities or database used | Docs-only finding and privilege caveat merged. Post-merge CI run `52095079248` passed unit tests, type check, lint and production build; dependency audit `52095079210` passed; Vercel status succeeded. Ordinary integration step completion does not prove staging fixtures ran. No Supabase schema, policy, grant, storage, or data changes. | Reconcile staging schema/history and effective grants; implement a reviewed forward-only audit writer migration; prove direct inserts are denied and approved RPC operations create exactly one valid audit event in disposable staging |
 
 ## 7. Session handoff protocol
