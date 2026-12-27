@@ -22,13 +22,23 @@ This is the smaller compatible change because:
 - `app/datasets/[datasetId]/page.tsx` reports parent workflow states.
 - curation and release functions use accepted item state as an eligibility gate while separately checking accepted review evidence.
 
+## Current source status — 2026-12-27
+
+The frontend portion of the assignment decision is already present on current `main`:
+
+- `assignItem` updates only `assigned_to`; it no longer resets `dataset_items.status`.
+- The assignment selector is disabled for every item whose status is not `queued`, with explanatory text for active/terminal items.
+- The UI therefore follows the queued-only ordinary assignment rule.
+
+The database hardening is **not** complete. The tracked migration grants authenticated UPDATE on both `assigned_to` and `status`; manager RLS paths still permit direct status changes. In addition, `save_dataset_annotation` is SECURITY INVOKER and updates the parent status, so removing direct status privileges requires a coordinated, explicitly authorized replacement that preserves its validation and atomicity. These are source findings only; effective deployed grants, policies, and migration history have not been verified.
+
 ## Required database changes
 
 A future migration must implement all of these together:
 
 1. **Remove direct status-write privilege.** Revoke authenticated `UPDATE` on `dataset_items`, then grant only `UPDATE (assigned_to)`. Do not grant authenticated users direct update access to `status`.
 2. **Constrain assignment.** Keep assignment validation to project researchers. Initially permit direct assignment or unassignment only while the item is `queued`; do not allow a normal assignment update to reassign an in-progress, submitted, accepted, or rejected item. A separate audited reassignment/reopen function can be designed later if operationally needed.
-3. **Make assignment state-neutral.** Change `app/annotate/page.tsx` so `assignItem` updates only `assigned_to`; it must not write `status: "queued"`. Disable or explain assignment controls for non-queued items.
+3. **Preserve the implemented frontend assignment boundary.** Current `app/annotate/page.tsx` already updates only `assigned_to` and disables the selector for non-queued items. Keep this behavior and add regression coverage; the remaining work is database enforcement, not another frontend rewrite.
 4. **Preserve annotation submission.** The current `save_dataset_annotation` function is `SECURITY INVOKER` and updates `dataset_items.status`. Once direct status grants are removed, a coordinated replacement is required. If converted to `SECURITY DEFINER`, it must explicitly validate the authenticated actor, item lock and existence, current assignment, researcher membership, allowed item state, annotation ownership, draft/revision behavior, and input limits before writing. Use a fixed empty search path and fully qualified object names. Revoke execute from `PUBLIC` and `anon`; grant only to `authenticated`. Review function ownership and effective privileges before relying on RLS bypass.
 5. **Preserve independent review.** Keep `review_dataset_annotation` as the controlled review transition. Retain row locks, project reviewer/manager authorization, self-review denial, submitted-state checks, independent review insertion, and atomic parent-state transition.
 6. **Preserve release evidence.** Keep curation and release checks for the latest accepted independent review of a submitted annotation. A mutable parent status alone must never qualify an item for release.

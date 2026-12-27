@@ -15,11 +15,13 @@ Files inspected:
 
 ## Confirmed status dependencies
 
-### Task assignment writes status directly
+### Task assignment is state-neutral in the current frontend
 
-In `app/annotate/page.tsx`, `assignItem` updates both `assigned_to` and `status: "queued"` in one direct table update. The assignment action must be changed if authenticated users lose direct status-update permission.
+On current `main`, `assignItem` in `app/annotate/page.tsx` updates only `assigned_to`; it does not write `status: "queued"`. The assignment selector is disabled unless the item is `queued`, and the page explains that reassignment after work begins requires a separate audited workflow. The earlier status-reset concern is therefore resolved in the current frontend source.
 
-A minimal frontend adjustment to update only `assigned_to` is not a complete workflow design until reassignment semantics are decided. In particular, the intended behavior for reassigning an item that is already `in_progress` or `submitted` must be explicit. Resetting workflow status should be a separate authorized transition, not an incidental side effect of assignment.
+This is not a database authorization boundary. The tracked assignment migration still grants authenticated users column-level UPDATE on both `assigned_to` and `status`, and manager update policies allow status writes. A reviewed forward-only migration must remove direct status-write privilege and preserve status transitions through narrowly authorized workflow functions. The effective deployed grants and policies remain unverified.
+
+Queued-only assignment is the current intended ordinary path. Reopening or reassigning an active, submitted, accepted, or rejected item must be a separate audited operation with explicit history semantics.
 
 ### Annotation submission writes parent item status
 
@@ -47,9 +49,9 @@ The curation and release functions check for an accepted latest review record on
 
 Before writing a migration, decide and document the state model:
 
-1. **Assignment:** direct authenticated writes may update `assigned_to` only. Assignment must not silently reset workflow status. If assignment needs to cause a state transition, expose a narrowly authorized function with explicit role and transition checks.
-2. **Annotation:** `dataset_annotations.status` is the authoritative draft/submitted state. Saving and submitting must validate the assigned researcher and project role.
-3. **QA queue:** derive pending review tasks from submitted annotations with no terminal/latest review decision, not from an independently mutable parent status.
+1. **Assignment:** the current frontend writes only `assigned_to` and disables ordinary assignment for non-queued items. The database must enforce the same queued-only boundary and remove direct authenticated writes to `status`. Any future active-item reassignment/reopen path must be a separately authorized and audited function.
+2. **Annotation:** annotation rows retain draft/submitted revision state, while `dataset_items.status` remains the controlled workflow projection. The save function must validate the assigned researcher and project role before atomically updating both.
+3. **QA queue:** retain the current parent-item `submitted` state as the operational queue projection, but load and review only the current submitted revision. A parent status alone is never evidence of an independent QA decision.
 4. **Review:** the authorized review function records the independent review and performs the allowed parent-item transition atomically.
 5. **Curation/release:** require the corresponding accepted review record, and ensure the selected annotation/review pair is the one represented in the release manifest.
 6. **History:** define what happens to submitted annotations and review history when an item is reassigned or resubmitted. Do not overwrite prior review evidence.
