@@ -47,7 +47,7 @@ Never mark a task complete because a screen exists, a test was skipped, or an im
 - [ ] Role escalation and self-approval/self-review restrictions are tested.
 - [ ] Authentication and authorization failures do not leak secrets or sensitive resource existence.
 
-**Evidence required:** dedicated staging authorization workflow results, role matrix, relevant test files, and sanitized logs. Ordinary CI that skips staging tests does not satisfy this gate.
+**Evidence required:** dedicated staging authorization workflow results, role matrix, relevant test files, and sanitized logs. Follow [the strict staging authorization runbook](../testing/strict-staging-authorization-runbook.md) to provision synthetic fixtures, configure protected environment secrets, execute the manual fail-closed workflow, and record results. Ordinary CI that skips staging tests does not satisfy this gate.
 
 ### Gate B — Database, tenant isolation, and migrations (P0)
 - [ ] Current deployed schema and migration history are captured from the intended staging project.
