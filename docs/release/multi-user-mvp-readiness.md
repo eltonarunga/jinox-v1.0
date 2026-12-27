@@ -95,7 +95,7 @@ Never mark a task complete because a screen exists, a test was skipped, or an im
 - [x] Production build passes.
 - [x] Dependency/security audit passes with critical/high findings failing CI.
 
-**Gate E automated-check evidence — 2026-12-27:** The six checks above passed on PR #164 head `e8382198cd0e2d4a927e45ef609c43624757fe56`: CI run `52084316986` completed dependency installation, unit tests, type checking, lint, and production build successfully; dependency audit run `52084316962` passed its critical/high vulnerability gate. The ordinary CI integration-test step completed, but staging fixture execution is not established by that result and is not counted as verified here. Staging integration, deployment configuration review, monitoring/recovery, and clean-session smoke testing remain unchecked.
+**Gate E automated-check evidence — 2026-12-27:** The six checks above passed on PR #165 and its merged main commit `f08e18ea39890bcaa73476de73e38ebb54f80ef1`: post-merge CI run `52090599289` completed dependency installation, unit tests, the ordinary integration-test step, type checking, lint, and production build successfully; dependency audit run `52090599325` passed its critical/high vulnerability gate. The integration-test step completing does not establish that remote staging fixtures ran; no strict staging authorization result is claimed. Staging integration, deployment configuration review, monitoring/recovery, and clean-session smoke testing remain unchecked.
 - [ ] Staging integration tests run and pass; skipped tests are reported as not run.
 - [ ] Production environment variables and deployment configuration are reviewed.
 - [ ] Monitoring, alerting, backup, restore, and incident response are exercised or have documented owners and runbooks.
