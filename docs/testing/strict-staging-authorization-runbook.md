@@ -45,6 +45,7 @@ Add the following as **environment secrets** in the repository's `jinox-staging`
 - `JINOX_TEST_ASSIGNED_ASSET_ID`
 - `JINOX_TEST_PENDING_ASSET_ID`
 - `JINOX_TEST_SUBMITTED_ANNOTATION_ID`
+- `JINOX_TEST_DRAFT_ANNOTATION_ID`
 
 ### Asset-review role and transition fixtures
 
