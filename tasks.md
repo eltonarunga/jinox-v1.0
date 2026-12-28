@@ -111,8 +111,8 @@ The current source includes a reviewer queue and an independent accept/changes-r
 **Acceptance:** Self-review is blocked in UI and database; reviewer rationale is captured; disagreement history is retained; agreement metrics define method, denominator, and sample.
 
 ### JX-013 — Operational audit coverage
-**Status:** Pending · **Milestone:** M2–M3  
-Make critical collection, curation, assignment, annotation, review, release, and export events attributable and reliable.
+**Status:** In progress — tracked prerequisite and partial event foundations; end-to-end coverage and integrity unverified · **Milestone:** M2–M3  
+Audit coverage is an explicit prerequisite for controlled dataset export (including the work tracked in PR #71). Current source contains selected event foundations, but this does not establish complete or tamper-resistant operational coverage. Reconcile effective grants/RLS and verify atomic, exactly-once writes for critical project, dataset, consent, asset, assignment, annotation, review, release, and export operations in disposable staging. Keep patient content and secrets out of event metadata.
 
 **Acceptance:** Required audit writes are atomic with critical resource changes; tests prove rollback; logs exclude patient content and secrets.
 
