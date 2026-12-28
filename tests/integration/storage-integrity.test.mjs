@@ -5,6 +5,9 @@ import { createClient } from "@supabase/supabase-js";
 
 const env = process.env;
 const bucket = "jinox-clinical-assets";
+// Hard bind destructive probes to the dedicated staging project. This is a
+// public project reference, not a credential; never accept an arbitrary URL.
+const EXPECTED_STAGING_PROJECT_REF = "qjodfkykbtglleynbqid";
 const required = [
   "JINOX_TEST_SUPABASE_URL",
   "JINOX_TEST_SUPABASE_ANON_KEY",
@@ -22,6 +25,28 @@ if (strict && missing.length) {
 const enabled = strict;
 const storageTest = enabled ? test : test.skip;
 const skipReason = "Set JINOX_REQUIRE_STORAGE_INTEGRITY_TESTS=1 only in the dedicated staging workflow";
+
+function assertDedicatedStagingTarget() {
+  let parsed;
+  try {
+    parsed = new URL(env.JINOX_TEST_SUPABASE_URL);
+  } catch {
+    throw new Error("Strict storage integrity tests require a valid dedicated staging Supabase URL");
+  }
+
+  assert.equal(parsed.protocol, "https:", "Storage integrity probes require HTTPS");
+  assert.equal(
+    parsed.hostname,
+    `${EXPECTED_STAGING_PROJECT_REF}.supabase.co`,
+    "Storage integrity probes are hard-bound to the dedicated jinox-staging Supabase project",
+  );
+  assert.equal(parsed.username, "", "Supabase URL must not contain embedded credentials");
+  assert.equal(parsed.password, "", "Supabase URL must not contain embedded credentials");
+  assert.equal(parsed.port, "", "Supabase URL must use the standard HTTPS port");
+  assert.equal(parsed.pathname, "/", "Supabase URL must be the project root");
+}
+
+if (strict) assertDedicatedStagingTarget();
 
 function clientFor(token) {
   return createClient(env.JINOX_TEST_SUPABASE_URL, env.JINOX_TEST_SUPABASE_ANON_KEY, {
@@ -45,32 +70,37 @@ async function sameBytes(left, right) {
  * even though the client received an error response.
  */
 async function assertOriginalObject(owner, path, original, contentType) {
-  let { data: current, error: readError } = await downloadObject(owner, path);
-  const unchanged = !readError && current && await sameBytes(current, original);
+  const initial = await downloadObject(owner, path);
+  const unchanged = !initial.error && initial.data && await sameBytes(initial.data, original);
 
-  if (!unchanged) {
-    const { error: restoreError } = await owner.storage.from(bucket).upload(path, original, {
+  if (unchanged) return true;
+
+  // A restore request can itself have an ambiguous response. Always read the
+  // object after each attempt, regardless of the upload error, and retry once
+  // if the bytes are still missing or different.
+  let lastRestoreError;
+  let lastReadError = initial.error;
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    const restore = await owner.storage.from(bucket).upload(path, original, {
       contentType,
       upsert: true,
     });
-    assert.equal(
-      restoreError,
-      null,
-      `Could not restore disposable storage fixture: ${restoreError?.message ?? readError?.message ?? "unknown error"}`,
-    );
+    lastRestoreError = restore.error;
 
-    const restored = await downloadObject(owner, path);
-    current = restored.data;
-    readError = restored.error;
-    assert.equal(readError, null, `Could not verify restored storage fixture: ${readError?.message}`);
-    assert.ok(current, "Restored storage fixture must exist");
-    assert.equal(await sameBytes(current, original), true, "Restored storage fixture bytes must match the original");
+    const verification = await downloadObject(owner, path);
+    lastReadError = verification.error;
+    if (!verification.error && verification.data && await sameBytes(verification.data, original)) {
+      // Return false so the caller fails the authorization assertion even
+      // though the disposable fixture has been recovered.
+      return false;
+    }
   }
 
-  assert.equal(readError, null, `Registered object must remain readable: ${readError?.message}`);
-  assert.ok(current, "Registered object must remain present");
-  assert.equal(await sameBytes(current, original), true, "Registered object bytes must remain unchanged");
-  return Boolean(unchanged);
+  throw new Error(
+    `Registered storage fixture was changed and could not be verified as restored after two attempts. ` +
+    `Last restore error: ${lastRestoreError?.message ?? "none"}; ` +
+    `last read error: ${lastReadError?.message ?? "none"}; path: ${path}`,
+  );
 }
 
 async function getPendingAsset(owner) {
