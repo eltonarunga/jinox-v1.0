@@ -1,6 +1,6 @@
 begin;
 
-select plan(15);
+select plan(16);
 
 select ok(
   (select count(*) = 22
@@ -34,6 +34,14 @@ select ok(
 select ok(
   not has_table_privilege('authenticated', 'public.research_audit_logs', 'INSERT'),
   'authenticated users cannot directly insert audit rows'
+);
+
+select ok(
+  not has_table_privilege('authenticated', 'public.research_projects', 'INSERT')
+  and not has_table_privilege('authenticated', 'public.research_datasets', 'INSERT')
+  and not has_table_privilege('authenticated', 'public.research_experiments', 'INSERT')
+  and not has_table_privilege('authenticated', 'public.research_consents', 'INSERT'),
+  'audited research records can only be created through atomic RPCs'
 );
 
 select ok(
