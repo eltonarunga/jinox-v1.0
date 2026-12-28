@@ -1,6 +1,6 @@
 begin;
 
-select plan(13);
+select plan(15);
 
 select ok(
   (select count(*) = 22
@@ -122,6 +122,25 @@ select ok(
   and not has_table_privilege('anon', 'public.dataset_items', 'SELECT'),
   'anonymous users cannot read clinical cases or dataset work items'
 );
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
+select is(
+  (select count(*) from public.research_projects),
+  0::bigint,
+  'an unrelated authenticated identity sees no research projects'
+);
+select throws_ok(
+  $select public.register_research_dataset_with_audit(
+    '22222222-2222-4222-8222-222222222222',
+    'Synthetic unauthorized probe', '', 'clinical_text',
+    'synthetic', 'synthetic_data', null, 0
+  )$,
+  '42501',
+  'Project manager access required',
+  'a non-member cannot register a research dataset'
+);
+reset role;
 
 select * from finish();
 
