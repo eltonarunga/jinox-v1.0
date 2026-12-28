@@ -55,6 +55,14 @@ async function getPendingAsset(owner) {
   assert.equal(asset.owner_id, userData.user.id, "Pending asset fixture must belong to the owner token");
   assert.equal(asset.status, "pending_review", "Storage integrity fixture must remain pending review");
   assert.ok(asset.storage_path);
+
+  const { data: clinicalCase, error: caseError } = await owner.from("clinical_cases")
+    .select("status,consent_status").eq("id", asset.case_id).single();
+  assert.equal(caseError, null, `Case fixture must be readable: ${caseError?.message}`);
+  assert.equal(clinicalCase.status, "open", "Orphan cleanup fixture requires an open case");
+  assert.ok(["obtained", "ethics_waiver"].includes(clinicalCase.consent_status),
+    "Orphan cleanup fixture requires documented consent or an ethics waiver");
+
   return { userId: userData.user.id, asset };
 }
 
@@ -80,7 +88,7 @@ storageTest("asset owner cannot overwrite or delete a registered clinical object
   assert.equal(afterOverwriteError, null, "Registered object must remain present after denied overwrite");
   assert.equal(afterOverwrite.size, original.size, "Registered object size must remain unchanged");
 
-  const { error: removeError } = await owner.storage.from(bucket).remove([asset.storage_path]);
+  await owner.storage.from(bucket).remove([asset.storage_path]);
   const { data: afterDelete, error: afterDeleteError } = await downloadObject(owner, asset.storage_path);
 
   // Restore the disposable object if the current policy allowed deletion.
@@ -89,7 +97,6 @@ storageTest("asset owner cannot overwrite or delete a registered clinical object
   }
   assert.equal(afterDeleteError, null, "An owner must not delete a registered asset object");
   assert.ok(afterDelete, "Registered object must remain present after a delete attempt");
-  assert.ok(removeError || afterDelete, "Delete attempt must not remove a registered object");
 });
 
 storageTest("unrelated user cannot overwrite or delete another user's registered object", async () => {
@@ -108,14 +115,13 @@ storageTest("unrelated user cannot overwrite or delete another user's registered
   if (!overwriteError) await restoreObject(owner, asset.storage_path, original, asset.content_type);
   assert.ok(overwriteError, "An unrelated user must not overwrite another user's registered object");
 
-  const { error: removeError } = await unrelated.storage.from(bucket).remove([asset.storage_path]);
+  await unrelated.storage.from(bucket).remove([asset.storage_path]);
   const { data: afterDelete, error: afterDeleteError } = await downloadObject(owner, asset.storage_path);
   if (afterDeleteError || !afterDelete) {
     await restoreObject(owner, asset.storage_path, original, asset.content_type);
   }
   assert.equal(afterDeleteError, null, "Unrelated delete attempt must not remove the registered object");
   assert.ok(afterDelete);
-  assert.ok(removeError || afterDelete);
 });
 
 storageTest("owner can remove an unregistered orphan from their open synthetic case", async () => {
