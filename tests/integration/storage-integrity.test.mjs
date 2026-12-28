@@ -60,8 +60,10 @@ async function downloadObject(client, path) {
 }
 
 function isObjectNotFound(error) {
+  // A message is not an authorization/absence signal: proxies and Storage
+  // errors can include "object not found" alongside a 403 or 500.
   const status = Number(error?.status ?? error?.statusCode);
-  return status === 404 || /object not found/i.test(error?.message ?? "");
+  return status === 404;
 }
 
 async function assertObjectAbsent(client, path) {
@@ -216,13 +218,15 @@ storageTest("owner can remove an unregistered orphan from their open synthetic c
     type: "application/json",
   });
 
-  const { error: uploadError } = await owner.storage.from(bucket).upload(path, fixture, {
-    contentType: "application/json",
-    upsert: false,
-  });
-  assert.equal(uploadError, null, `Could not create synthetic orphan fixture: ${uploadError?.message}`);
-
   try {
+    // Start cleanup scope before upload: Storage may commit the object even if
+    // the client receives an error response.
+    const { error: uploadError } = await owner.storage.from(bucket).upload(path, fixture, {
+      contentType: "application/json",
+      upsert: false,
+    });
+    assert.equal(uploadError, null, `Could not create synthetic orphan fixture: ${uploadError?.message}`);
+
     const { data: registered, error: lookupError } = await owner.from("clinical_assets")
       .select("id").eq("storage_path", path);
     assert.equal(lookupError, null);
@@ -232,8 +236,8 @@ storageTest("owner can remove an unregistered orphan from their open synthetic c
     assert.equal(removeError, null, `Owner should be able to remove an unregistered orphan: ${removeError?.message}`);
     await assertObjectAbsent(owner, path);
   } finally {
-    // Retry cleanup even when the verification request itself failed. A
-    // permission or network error must never be treated as proof of deletion.
+    // Retry cleanup even after an ambiguous upload response. A permission or
+    // network error must never be treated as proof that the object is absent.
     const { error: cleanupError } = await owner.storage.from(bucket).remove([path]);
     assert.equal(cleanupError, null, `Orphan cleanup failed: ${cleanupError?.message}`);
     await assertObjectAbsent(owner, path);
