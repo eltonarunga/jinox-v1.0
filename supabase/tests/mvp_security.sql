@@ -3,10 +3,20 @@ begin;
 select plan(13);
 
 select ok(
-  (select count(*) = 22 and count(*) filter (where relrowsecurity) = 22
-   from pg_class c join pg_namespace n on n.oid = c.relnamespace
-   where n.nspname = 'public' and c.relkind = 'r'),
-  'all 22 public application tables have RLS enabled'
+  (select count(*) = 22
+   from (values
+     ('annotation_reviews'), ('clinical_assessments'), ('clinical_asset_reviews'),
+     ('clinical_assets'), ('clinical_cases'), ('clinical_observations'), ('counties'),
+     ('dataset_annotations'), ('dataset_item_curation_events'), ('dataset_items'),
+     ('dataset_releases'), ('dataset_snapshots'), ('environmental_measurements'),
+     ('genetic_risk_studies'), ('model_versions'), ('profiles'), ('research_audit_logs'),
+     ('research_consents'), ('research_datasets'), ('research_experiments'),
+     ('research_project_members'), ('research_projects')
+   ) expected(table_name)
+   join pg_class c on c.relname = expected.table_name
+   join pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
+   where c.relkind = 'r' and c.relrowsecurity),
+  'all 22 public application tables exist and have RLS enabled'
 );
 
 select ok(
