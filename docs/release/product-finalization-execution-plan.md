@@ -12,6 +12,20 @@ Until Gate A–F evidence is complete, keep the product restricted to synthetic 
 
 This plan supplements, but does not replace, [the canonical multi-user MVP readiness checklist](../release/multi-user-mvp-readiness.md), [the product roadmap](../../planning.md), and [the backlog](../../tasks.md).
 
+### Rechecked implementation baseline
+
+The repository remains an **early-stage prototype, not a finalized product**. Its README prohibits real-patient-data uploads because file inspection, malware scanning, and robust de-identification are incomplete. The following distinctions govern this plan:
+
+- **Collection and file safety:** case/asset intake foundations exist, but production-grade inspection, malware scanning, quarantine promotion, robust de-identification, and operational exception handling are not complete. This remains P0.
+- **Annotation and QA:** queued-item assignment, annotation drafting/saving/submission, revision history, and an independent review-decision foundation exist in source. This is partial workflow implementation, not a complete annotation/QA service. Reviewer assignment/capacity, sampling, disagreement handling, adjudication, gold/reference sets, and quality analytics remain incomplete.
+- **Workforce operations:** the complete workforce-management module is not implemented. Qualification, workload, eligibility, and operational capacity controls remain backlog work.
+- **Audit trail:** audit coverage is a tracked prerequisite and selected event foundations exist. End-to-end coverage, append-only integrity, effective database write privileges, atomicity across critical operations, and staging verification remain unverified. JX-013 is in progress, not “absent” and not complete.
+- **Dataset release and delivery:** PR #69 documents the controlled-export architecture and required gates; documentation is not implementation. A hashed metadata eligibility manifest exists in source, but reproducible file/label packaging, customer-scoped delivery, and withdrawal-aware access remain incomplete. JX-015 is partial; JX-016 is architected but blocked.
+- **Staging:** strict authorization tests are manually dispatched and require a provisioned isolated environment, staging-only secrets, reconciled schema, and synthetic fixtures. Until provisioned, integration verification is a hard blocker; green ordinary CI or skipped tests do not satisfy it.
+- **Security hardening:** merged dependency, authorization, and CI patches improve individual controls, but do not establish a reconciled security architecture or production assurance. Environment isolation, migration replay, effective grants/RLS, storage lifecycle, and end-to-end authorization still require evidence.
+
+The P0 priorities remain environment isolation, database/schema reconciliation, quarantine-first safe intake and de-identification, and audit integrity. No product-finalization or production-readiness claim is permitted until these and the remaining release gates are verified.
+
 ## 2. Sequencing and release gates
 
 | Phase | Priority | Outcome | Depends on |
@@ -19,7 +33,7 @@ This plan supplements, but does not replace, [the canonical multi-user MVP readi
 | P0-A: environment and identity boundary | Critical | Preview, staging, and production are isolated; authentication, authorization, and step-up controls are verified | Sanitized staging baseline and deployment configuration |
 | P0-B: migration and authorization reconciliation | Critical | Applied schema/history, grants, RLS, and application RPC contracts are reconciled | Dedicated disposable staging environment |
 | P0-C: safe asset intake | Critical | Private quarantine, server-side inspection, scanning, de-identification, and controlled promotion | P0-A and P0-B |
-| P0-D: audit and incident evidence | Critical | Critical mutations are attributable, append-only, privacy-safe, and operationally monitored | P0-B |
+| P0-D: audit and incident evidence | Critical | Tracked audit foundations are completed into attributable, append-only, privacy-safe, atomic event coverage with operational monitoring | P0-B |
 | P1-A: collection and curation | High | Validated, traceable assets and records can be curated with explicit eligibility | P0-A through P0-D |
 | P1-B: workforce and annotation | High | Authorized tasks can be assigned, completed, independently reviewed, and adjudicated | P0-A, P0-B, P0-C, P0-D, P1-A |
 | P1-C: quality and dataset delivery | High | Reproducible, permissioned, governed packages can be approved and delivered | P1-A and P1-B |
@@ -89,6 +103,9 @@ Quarantine is private and inaccessible to ordinary project users. Unscanned, mal
 
 ## 6. P0-D — Audit integrity, monitoring, and response
 
+### Current status
+Audit/event foundations are present for selected operations and audit coverage is a tracked prerequisite (JX-013, including the coverage work recorded in PR #71). This is not evidence of complete or tamper-resistant coverage. Effective grants, RLS, trigger/RPC writers, atomicity, event completeness, and staging assertions remain unverified.
+
 ### Required work
 - Inventory critical mutations and define the minimum event contract for project, dataset, consent, asset, assignment, annotation, review, release, export, permission, and administrative events.
 - Generate security-critical evidence at the database boundary for mutations that must not be bypassable by the application. Use narrowly scoped trigger/RPC writers with fixed event mappings, actor derivation, safe metadata allowlists, and restricted execution grants.
@@ -117,6 +134,9 @@ Quarantine is private and inaccessible to ordinary project users. Unscanned, mal
 
 ## 8. P1-B — Workforce, annotation, and independent QA
 
+### Current status
+Basic queued-item assignment, draft/save/submit, revision-aware editing, and independent review-decision foundations exist in source. The complete workforce-management module is not implemented, and the independent QA operating model remains incomplete.
+
 **Dependency boundary:** P1-B implementation may use synthetic fixtures while P0-C and P1-A are incomplete. It must not accept real or production-intended assets, or move assets into annotation, until private quarantine/inspection/de-identification controls (P0-C) and collection/curation eligibility (P1-A) have passed their exit evidence. The phase-table dependencies are release prerequisites, not permission to bypass them for a live workflow.
 
 - Define permissioned roles and capabilities for project manager, annotator, reviewer, senior adjudicator, compliance/data steward, and administrator. Do not add role labels until each role has an explicit permission matrix and test cases.
@@ -131,6 +151,9 @@ Quarantine is private and inaccessible to ordinary project users. Unscanned, mal
 **Exit evidence:** role/state transition tests, revision lineage, self-review denial, task assignment isolation, adjudication fixtures, and metric tests with known synthetic examples.
 
 ## 9. P1-C — Dataset package and delivery
+
+### Current status
+The controlled-export architecture is documented (PR #69), and a hashed metadata eligibility manifest exists in source. This does not constitute a reproducible export package or customer-delivery implementation. File/label packaging, exact release membership, byte-integrity verification, quality/provenance bundle, permissioned delivery, and withdrawal-aware access remain incomplete.
 
 - Bind each release to immutable dataset membership, exact annotation revisions, source-byte checksums, schema/guideline versions, provenance, de-identification state, and QA evidence.
 - Produce a manifest and reproducible package; include a clear statement of exclusions, limitations, and permitted use.
