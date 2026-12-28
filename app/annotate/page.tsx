@@ -6,9 +6,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
-type Dataset = { id: string; name: string; modality: string; project_id: string; status: string };
+type Dataset = { id: string; name: string; modality: string; project_id: string; status: string; source_type: string; consent_basis: string };
 type Asset = { id: string; case_id: string; modality: string; original_filename: string; storage_path: string; status: string; uploaded_at: string };
-type Item = { id: string; dataset_id: string; clinical_asset_id: string; status: string; assigned_to: string | null; created_at: string };
+type Item = { id: string; dataset_id: string; clinical_asset_id: string | null; source_kind: string; structured_payload: Record<string, string> | null; status: string; assigned_to: string | null; created_at: string };
 type Member = { user_id: string; role: "owner" | "principal_investigator" | "researcher" | "reviewer" | "viewer" };
 type Annotation = { id: string; dataset_item_id: string; annotator_id: string; labels: Record<string, unknown>; notes: string; status: string; revision: number; updated_at: string };
 
@@ -38,6 +38,9 @@ export default function AnnotatePage() {
   const [notes, setNotes] = useState("");
   const [memberUserId, setMemberUserId] = useState("");
   const [memberRole, setMemberRole] = useState<"researcher" | "reviewer" | "viewer">("researcher");
+  const [syntheticRecordCode, setSyntheticRecordCode] = useState("");
+  const [syntheticCategory, setSyntheticCategory] = useState("caries");
+  const [syntheticScenarioCode, setSyntheticScenarioCode] = useState("SYN-CARIES-01");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -46,7 +49,7 @@ export default function AnnotatePage() {
     if (!supabase || !userId) return;
     setError("");
     const [datasetResult, assetResult] = await Promise.all([
-      supabase.from("research_datasets").select("id,name,modality,project_id,status").order("created_at", { ascending: false }),
+      supabase.from("research_datasets").select("id,name,modality,project_id,status,source_type,consent_basis").order("created_at", { ascending: false }),
       supabase.from("clinical_assets").select("id,case_id,modality,original_filename,storage_path,status,uploaded_at").order("uploaded_at", { ascending: false }),
     ]);
     if (datasetResult.error) { setError("Could not load datasets. Check project membership."); return; }
@@ -68,7 +71,7 @@ export default function AnnotatePage() {
     let nextMembers: Member[] = [];
     if (nextDatasetId && activeDataset) {
       const [itemResult, memberResult] = await Promise.all([
-        supabase.from("dataset_items").select("id,dataset_id,clinical_asset_id,status,assigned_to,created_at").eq("dataset_id", nextDatasetId).order("created_at", { ascending: false }),
+        supabase.from("dataset_items").select("id,dataset_id,clinical_asset_id,source_kind,structured_payload,status,assigned_to,created_at").eq("dataset_id", nextDatasetId).order("created_at", { ascending: false }),
         supabase.from("research_project_members").select("user_id,role").eq("project_id", activeDataset.project_id),
       ]);
       if (itemResult.error) { setError("Could not load dataset tasks."); return; }
@@ -155,6 +158,22 @@ export default function AnnotatePage() {
     setBusy(false);
     if (insertError) { setError(insertError.code === "23505" ? "This asset is already in the selected dataset." : "The approved asset could not be added."); return; }
     setNotice("Approved asset added to the unassigned task queue.");
+    await refresh(datasetId);
+  }
+
+  async function addSyntheticItem(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!supabase || !canManage || !datasetId) return;
+    const recordCode = syntheticRecordCode.trim().toUpperCase();
+    if (!/^SYN-[A-Z0-9]{4,16}$/.test(recordCode)) { setError("Use a synthetic record code such as SYN-0001."); return; }
+    setBusy(true); setError(""); setNotice("");
+    const { error: createError } = await supabase.rpc("create_synthetic_dataset_item", {
+      p_dataset_id: datasetId, p_record_code: recordCode, p_category: syntheticCategory, p_scenario_code: syntheticScenarioCode,
+    });
+    setBusy(false);
+    if (createError) { setError(createError.message.includes("duplicate key") ? "That synthetic record code already exists in this dataset." : "Could not create the synthetic annotation task. Confirm this is a synthetic dataset and you manage its project."); return; }
+    setSyntheticRecordCode("");
+    setNotice("Synthetic structured record added to the annotation queue.");
     await refresh(datasetId);
   }
 
@@ -265,6 +284,16 @@ export default function AnnotatePage() {
                 </ul>
               </div>
             </form>
+            {datasets.find((dataset) => dataset.id === datasetId)?.source_type === "synthetic" && datasets.find((dataset) => dataset.id === datasetId)?.consent_basis === "synthetic_data" && (
+              <form onSubmit={addSyntheticItem} className={panel}>
+                <h2 className="font-semibold">Add synthetic structured record</h2>
+                <p className="mt-1 text-sm text-neutral-500">Create a controlled metadata-only task. No file or patient information is accepted here.</p>
+                <label className="mt-3 block text-sm font-medium">Synthetic record code<input className={field} value={syntheticRecordCode} onChange={(event) => setSyntheticRecordCode(event.target.value)} placeholder="SYN-0001" maxLength={20} required /></label>
+                <label className="mt-3 block text-sm font-medium">Category<select className={field} value={syntheticCategory} onChange={(event) => setSyntheticCategory(event.target.value)}><option value="caries">Caries</option><option value="periodontal">Periodontal</option><option value="fluorosis">Fluorosis</option><option value="oral_mucosa">Oral mucosa</option><option value="occlusion">Occlusion</option><option value="other">Other</option></select></label>
+                <label className="mt-3 block text-sm font-medium">Scenario code<input className={field} value={syntheticScenarioCode} onChange={(event) => setSyntheticScenarioCode(event.target.value.toUpperCase())} maxLength={44} pattern="SYN-[A-Z0-9-]{3,40}" required /></label>
+                <button className={button + " mt-4"} type="submit" disabled={busy}>Create annotation task</button>
+              </form>
+            )}
             <section className={panel}>
               <h2 className="font-semibold">Approved assets ready for curation</h2>
               <p className="mt-1 text-sm text-neutral-500">Only approved assets can be added to this dataset. Pending, rejected, and quarantined files stay outside annotation operations.</p>
@@ -284,19 +313,19 @@ export default function AnnotatePage() {
                 const asset = assets.find((candidate) => candidate.id === item.clinical_asset_id);
                 const assignee = members.find((member) => member.user_id === item.assigned_to);
                 return <button key={item.id} type="button" onClick={() => setSelectedItemId(item.id)} className={`w-full rounded-lg border p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#527887] ${selectedItemId === item.id ? "border-[#315f70] bg-[#edf4f5] ring-1 ring-[#315f70]/10" : "border-[#dce3e8] hover:bg-[#f7f9fa]"}`}>
-                  <span className="block truncate text-sm font-medium">{asset?.original_filename ?? "Authorized source asset"}</span>
+                  <span className="block truncate text-sm font-medium">{item.source_kind === "synthetic_structured" ? item.structured_payload?.record_code ?? "Synthetic record" : asset?.original_filename ?? "Authorized source asset"}</span>
                   <span className="mt-1 block text-xs text-neutral-500">{label(item.status)} · {assignee ? `Assigned: ${assignee.user_id.slice(0, 8)}…` : "Unassigned"}</span>
                 </button>;
               })}
-              {!items.length && <div className="jx-empty px-3 py-6"><p className="text-sm font-semibold text-[#18212b]">No annotation tasks available</p><p className="mt-2 text-xs leading-5 text-neutral-600">{canManage ? "Add an approved asset to this dataset to create the first task." : "Tasks assigned to your account will appear here when available."}</p></div>}
+              {!items.length && <div className="jx-empty px-3 py-6"><p className="text-sm font-semibold text-[#18212b]">No annotation tasks available</p><p className="mt-2 text-xs leading-5 text-neutral-600">{canManage ? "Add an approved asset or create a synthetic structured record to create the first task." : "Tasks assigned to your account will appear here when available."}</p></div>}
             </div>
           </aside>
 
           <section className="jx-panel min-w-0 p-5 sm:p-6">
-            {!selectedItem || !selectedAsset ? <div className="jx-empty flex min-h-64 flex-col items-center justify-center"><p className="font-semibold text-[#18212b]">Select an authorized task</p><p className="mt-2 max-w-sm text-sm leading-6 text-neutral-500">Choose a task from the queue to inspect its private source asset and annotation history. Source assets are visible only to their owner and authorized project collaborators.</p></div> : (
+            {!selectedItem ? <div className="jx-empty flex min-h-64 flex-col items-center justify-center"><p className="font-semibold text-[#18212b]">Select an authorized task</p><p className="mt-2 max-w-sm text-sm leading-6 text-neutral-500">Choose a task from the queue to inspect its authorized source record and annotation history.</p></div> : (
               <div className="space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div><p className="text-xs uppercase tracking-wider text-neutral-500">Source asset</p><h2 className="mt-1 break-words text-lg font-semibold">{selectedAsset.original_filename}</h2><p className="mt-1 text-sm text-neutral-500">{label(selectedAsset.modality)} · {label(selectedAsset.status)}</p></div>
+                  <div><p className="text-xs uppercase tracking-wider text-neutral-500">{selectedItem.source_kind === "synthetic_structured" ? "Synthetic structured record" : "Source asset"}</p><h2 className="mt-1 break-words text-lg font-semibold">{selectedItem.source_kind === "synthetic_structured" ? selectedItem.structured_payload?.record_code : selectedAsset?.original_filename}</h2><p className="mt-1 text-sm text-neutral-500">{selectedItem.source_kind === "synthetic_structured" ? `${label(selectedItem.structured_payload?.category ?? "other")} · ${selectedItem.structured_payload?.scenario_code}` : `${label(selectedAsset?.modality ?? "other")} · ${label(selectedAsset?.status ?? "unknown")}`}</p></div>
                   <span className="jx-status">{label(selectedItem.status)}</span>
                 </div>
 
@@ -310,8 +339,8 @@ export default function AnnotatePage() {
                   {selectedItem.status !== "queued" && <p className="mt-1 text-xs text-neutral-500">Assignment is locked after work begins. A separately audited reassignment workflow is not yet available.</p>}
                 </div>}
 
-                {signedUrl ? <div className="relative mt-2 h-[min(65vh,680px)] min-h-[320px] overflow-hidden rounded-lg border border-[#dce3e8] bg-[#f4f7f8] p-2"><Image src={signedUrl} alt="Authorized private source asset preview" fill unoptimized sizes="(max-width: 1280px) 100vw, 60vw" className="object-contain" /></div> : <div className="jx-empty flex min-h-48 items-center justify-center p-6 text-sm text-neutral-500">Preview is unavailable for this file type or your role cannot access its private object.</div>}
-                <p className="text-xs leading-5 text-[#71808a]">SOURCE EVIDENCE · Signed preview URLs expire after five minutes. The source file remains private.</p>
+                {selectedItem.source_kind === "synthetic_structured" ? <div className="rounded-lg border border-dashed border-neutral-200 bg-neutral-50 p-5"><p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Synthetic source payload</p><dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3"><div><dt className="text-xs text-neutral-500">Record code</dt><dd className="mt-1 font-mono">{selectedItem.structured_payload?.record_code}</dd></div><div><dt className="text-xs text-neutral-500">Category</dt><dd className="mt-1">{label(selectedItem.structured_payload?.category ?? "other")}</dd></div><div><dt className="text-xs text-neutral-500">Scenario</dt><dd className="mt-1 font-mono">{selectedItem.structured_payload?.scenario_code}</dd></div></dl><p className="mt-3 text-xs text-neutral-500">This record contains controlled synthetic metadata only; it is not a patient record or clinical conclusion.</p></div> : signedUrl ? <div className="relative mt-2 h-[min(65vh,680px)] min-h-[320px] overflow-hidden rounded-lg border border-[#dce3e8] bg-[#f4f7f8] p-2"><Image src={signedUrl} alt="Authorized private source asset preview" fill unoptimized sizes="(max-width: 1280px) 100vw, 60vw" className="object-contain" /></div> : <div className="jx-empty flex min-h-48 items-center justify-center p-6 text-sm text-neutral-500">Preview is unavailable for this file type or your role cannot access its private object.</div>}
+                {selectedItem.source_kind === "clinical_asset" && <p className="text-xs leading-5 text-[#71808a]">SOURCE EVIDENCE · Signed preview URLs expire after five minutes. The source file remains private.</p>}
 
                 {canAnnotate ? <form className="space-y-4 border-t border-neutral-100 pt-5" onSubmit={(event) => { event.preventDefault(); void saveAnnotation(false); }}>
                   <div><p className="text-xs font-bold uppercase tracking-wider text-neutral-500">Annotation schema · oral-health-v1</p><h2 className="mt-1 text-lg font-semibold">Annotate assigned item</h2><p className="mt-1 text-sm text-neutral-500">Record a research label and uncertainty; this is not an automated clinical conclusion.</p></div>
