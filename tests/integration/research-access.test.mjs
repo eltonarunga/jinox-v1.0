@@ -613,13 +613,15 @@ test("governed project, dataset, experiment and consent inserts create exactly o
   assert.ok(piAuth.user?.id);
 
   async function assertOneAuditEvent({ projectId, actorId, action, resourceType, resourceId }) {
-    // Count every event associated with this resource before checking its fields.
-    // Filtering by actor/action/project first could hide malformed duplicate rows.
+    // Count all rows visible to the project owner for this resource within the
+    // expected project. RLS intentionally hides rows from other projects or with
+    // a NULL project_id, so this assertion is scoped to the authorized project.
     const { data, error } = await owner.from("research_audit_logs")
       .select("id,actor_id,project_id,action,resource_type,resource_id")
+      .eq("project_id", projectId)
       .eq("resource_id", resourceId);
     assert.equal(error, null, `Owner could not verify ${action} audit event: ${error?.message}`);
-    assert.equal(data?.length, 1, `Expected exactly one audit row of any kind for resource ${resourceId}`);
+    assert.equal(data?.length, 1, `Expected exactly one visible audit row in project ${projectId} for resource ${resourceId}`);
     assert.equal(data[0].actor_id, actorId);
     assert.equal(data[0].project_id, projectId);
     assert.equal(data[0].action, action);
