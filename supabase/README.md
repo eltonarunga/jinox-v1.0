@@ -21,8 +21,10 @@ Use synthetic fixtures only. Do not place patient records, scans, genomic data, 
 
 ## Current verification status
 
-- The staging project received the narrowly scoped `20261228140838_harden_postgres_public_default_privileges` migration. It removes automatic grants to `anon` and `authenticated` for objects created by the `postgres` role in `public`; object-specific API access must be granted explicitly.
-- This staging-only change does not establish that the full application migration chain replays cleanly, that strict authorization fixtures ran, or that the separate main project has been changed.
+- Staging received `20261228140838_harden_postgres_public_default_privileges`, which removes automatic table and sequence grants to `anon` and `authenticated` and their schema-specific function grants for future objects created by `postgres` in `public`.
+- Staging also received `20261228141116_harden_postgres_function_execute_default_privileges`, which removes PostgreSQL's global default `PUBLIC EXECUTE` grant for future functions created by `postgres`. RPCs must receive deliberate function-level grants.
+- Disposable staging probes verified that new `public` tables, sequences, and functions created by `postgres` are not executable/readable/writable by `anon` or `authenticated` through default grants. The probe objects were removed.
+- These staging-only changes do not establish that the full application migration chain replays cleanly, that strict authorization fixtures ran, or that the separate main project has been changed.
 - The main `jinox-ai` project was not modified as part of this staging hardening.
 - The migration inventory and baseline reconciliation remain prerequisites for a clean application-schema replay.
 - A passing application CI run does not prove that migrations replay successfully or that remote RLS policies are correct.
