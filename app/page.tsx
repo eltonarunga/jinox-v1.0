@@ -3,13 +3,13 @@ import { PrototypeDataNotice } from "@/components/prototype-data-notice";
 
 const workspaces = [
   { number: "01", title: "Projects", description: "Define research scope, project ownership and access.", href: "/projects", action: "Manage projects", mark: "P" },
-  { number: "02", title: "Data collection", description: "Register synthetic test cases, source files and structured observations.", href: "/data", action: "Open data intake", mark: "C", featured: true },
+  { number: "02", title: "Data collection", description: "Register synthetic case metadata and structured observations; source-file upload is disabled.", href: "/data", action: "Open data intake", mark: "C", featured: true },
   { number: "03", title: "Datasets", description: "Organize dataset metadata, source items and curation decisions.", href: "/datasets", action: "Explore datasets", mark: "D" },
 ];
 
 const operations = [
-  { title: "Annotation tasks", description: "Assign dataset items and capture expert labels.", href: "/annotate", mark: "A" },
-  { title: "Quality assurance", description: "Independently review submitted annotations and record decisions.", href: "/quality", mark: "Q" },
+  { title: "Annotation tasks", description: "Foundational assignment and annotation records; orchestration is incomplete.", href: "/annotate", mark: "A" },
+  { title: "Quality assurance", description: "Review workflow foundations; independent QA operations are incomplete.", href: "/quality", mark: "Q" },
 ];
 
 const researchTools = [
@@ -20,7 +20,7 @@ const researchTools = [
 ];
 
 const lifecycle = [
-  { step: "01", title: "Collect", detail: "Synthetic test records and files only", state: "Synthetic only", href: "/data", action: "Open intake" },
+  { step: "01", title: "Collect", detail: "Synthetic metadata and structured observations; files disabled", state: "Metadata only", href: "/data", action: "Open intake" },
   { step: "02", title: "Curate", detail: "Dataset metadata and item foundations", state: "Foundations", href: "/datasets", action: "Open datasets" },
   { step: "03", title: "Annotate", detail: "Annotation records; task orchestration is incomplete", state: "Foundations", href: "/annotate", action: "Open tasks" },
   { step: "04", title: "Review", detail: "Review decisions; independent QA operations are incomplete", state: "Foundations", href: "/quality", action: "Open QA" },
@@ -96,7 +96,7 @@ export default function Home() {
         </section>
 
         <section className="mt-8 grid gap-4 lg:grid-cols-[1.3fr_1fr]">
-          <div className="jx-panel p-5 sm:p-6"><p className="jx-eyebrow">GOVERNANCE BY DESIGN</p><h2 className="mt-2 text-base font-semibold tracking-tight">Research trust is part of the workflow.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-[#687582]">Project permissions, documented consent or ethics basis, private source assets, review decisions and annotation provenance help keep research data controlled.</p><div className="mt-4 flex flex-wrap gap-2">{["Project-scoped access", "Private source assets", "Independent review", "Audit history"].map((item) => <span key={item} className="rounded-md border border-[#dce3e8] px-2.5 py-1.5 text-[10px] font-medium text-[#61717c]">{item}</span>)}</div></div>
+          <div className="jx-panel p-5 sm:p-6"><p className="jx-eyebrow">GOVERNANCE BY DESIGN</p><h2 className="mt-2 text-base font-semibold tracking-tight">Research trust is part of the workflow.</h2><p className="mt-2 max-w-2xl text-sm leading-6 text-[#687582]">Project permissions, documented consent or ethics basis, private source assets, review decisions and annotation provenance help keep research data controlled.</p><div className="mt-4 flex flex-wrap gap-2">{["Project-scoped access", "Private storage controls", "Review foundations", "Audit history"].map((item) => <span key={item} className="rounded-md border border-[#dce3e8] px-2.5 py-1.5 text-[10px] font-medium text-[#61717c]">{item}</span>)}</div></div>
           <div className="rounded-[4px] border border-[#dce3e8] bg-[#f1f1f1] p-5 sm:p-6"><p className="jx-eyebrow">TRANSPARENCY</p><h2 className="mt-2 text-base font-semibold tracking-tight">No invented activity metrics.</h2><p className="mt-2 text-sm leading-6 text-[#555555]">This overview currently provides navigation and workflow status. Live project counts, pending queues and team activity will appear when verified operational summaries are available.</p><Link href="/training" className="mt-4 inline-flex items-center gap-2 text-xs font-semibold text-[#111111] hover:text-[#333333]">View model preparation <span aria-hidden="true">→</span></Link></div>
         </section>
       </div>
