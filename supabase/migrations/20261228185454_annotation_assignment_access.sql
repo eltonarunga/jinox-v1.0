@@ -182,6 +182,7 @@ drop policy if exists "dataset owners can read dataset items" on public.dataset_
 drop policy if exists "dataset owners can add own assets" on public.dataset_items;
 drop policy if exists "dataset owners can update dataset items" on public.dataset_items;
 
+drop policy if exists "members can read assigned items and reviewers can inspect" on public.dataset_items;
 create policy "members can read assigned items and reviewers can inspect"
 on public.dataset_items for select to authenticated
 using (
@@ -199,6 +200,7 @@ using (
   )
 );
 
+drop policy if exists "project managers can add owned clinical assets to datasets" on public.dataset_items;
 create policy "project managers can add owned clinical assets to datasets"
 on public.dataset_items for insert to authenticated
 with check (
@@ -225,6 +227,7 @@ with check (
   )
 );
 
+drop policy if exists "managers assign items and researchers update own status" on public.dataset_items;
 create policy "managers assign items and researchers update own status"
 on public.dataset_items for update to authenticated
 using (
@@ -274,6 +277,7 @@ drop policy if exists "annotators can read dataset annotations" on public.datase
 drop policy if exists "annotators can create dataset annotations" on public.dataset_annotations;
 drop policy if exists "annotators can update own dataset annotations" on public.dataset_annotations;
 
+drop policy if exists "annotators and reviewers can read annotations" on public.dataset_annotations;
 create policy "annotators and reviewers can read annotations"
 on public.dataset_annotations for select to authenticated
 using (
@@ -300,6 +304,7 @@ using (
   )
 );
 
+drop policy if exists "assigned researchers can create annotations" on public.dataset_annotations;
 create policy "assigned researchers can create annotations"
 on public.dataset_annotations for insert to authenticated
 with check (
@@ -314,6 +319,7 @@ with check (
   )
 );
 
+drop policy if exists "researchers can edit own drafts" on public.dataset_annotations;
 create policy "researchers can edit own drafts"
 on public.dataset_annotations for update to authenticated
 using (
@@ -342,6 +348,7 @@ with check (
 drop policy if exists "project owners can read annotation reviews" on public.annotation_reviews;
 drop policy if exists "project owners can add annotation reviews" on public.annotation_reviews;
 
+drop policy if exists "reviewers and managers can read annotation reviews" on public.annotation_reviews;
 create policy "reviewers and managers can read annotation reviews"
 on public.annotation_reviews for select to authenticated
 using (
@@ -357,6 +364,7 @@ using (
   )
 );
 
+drop policy if exists "reviewers can review submitted work" on public.annotation_reviews;
 create policy "reviewers can review submitted work"
 on public.annotation_reviews for insert to authenticated
 with check (
