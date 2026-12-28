@@ -26,9 +26,12 @@ Treat this as a tracked-source finding pending confirmation against the actual s
 | Review workflow | `20261106000000_asset_review_workflow.sql` | Adds an admin-only review RPC and append-only review history; approved/rejected/quarantined assets have a review row protected by an `ON DELETE RESTRICT` foreign key. |
 | Admin preview | `20261106000000_asset_review_workflow.sql`, `app/admin/assets-review/page.tsx` | Admin preview uses a five-minute signed URL. The admin Storage SELECT policy is scoped to this private bucket. |
 | Normal upload client | `app/data/page.tsx` | Uses `upload(..., { upsert: false })`; on registration/import failure it deletes the pending metadata row where applicable, then removes the object. |
-| Existing integration coverage | `tests/integration/research-access.test.mjs` | Tests approved asset reads and metadata review protections, but does not test Storage-object overwrite denial or deletion denial for a registered asset. |
+| Existing integration coverage | `tests/integration/research-access.test.mjs` | Tests approved asset reads and metadata review protections. |
+| Storage integrity regression tests | `tests/integration/storage-integrity.test.mjs` (PR #181) | Adds strict-staging tests for registered-object overwrite/delete denial, unrelated-user denial, and cleanup of an unregistered orphan upload. The tests are wired into the manual staging workflow but have not been executed against staging; the current broad owner policies are expected to fail the registered-object negative tests until a reviewed forward-only migration is applied. |
 
 ## Required remediation
+
+The new test file establishes the required behavior but does not remediate the policy. It must remain a failing release gate until the forward-only policy correction is reviewed and verified in disposable staging.
 
 Prepare a forward-only migration after reviewing the actual staging Storage policies and grants:
 
