@@ -68,6 +68,10 @@ No later phase can waive an earlier security or governance gate.
 - Resolve owner immutability, audit-write integrity, Storage object mutation, public/anonymous legacy routes, consent lifecycle, and default-privilege risks with forward-only reviewed changes.
 - Rebuild a disposable staging database from the approved baseline and prove ordered migration replay before proposing production deployment.
 
+### Staging progress — 2026-12-28
+
+Two forward-only migrations were applied to the dedicated staging project to tighten defaults for objects created by the `postgres` role. The first removes default table/sequence grants and schema-specific function grants to `anon` and `authenticated` in `public`; the second removes the global default `PUBLIC EXECUTE` grant for future functions created by `postgres`. A disposable table/sequence/function probe passed and its objects were removed. The main project was not modified. This is a limited privilege-hardening step only: the staging application schema is still empty, the legacy baseline dependency remains unresolved, and strict multi-role authorization verification is not complete.
+
 ### Exit evidence
 - Reviewed schema and migration-history snapshot with secrets and personal data excluded.
 - Application-to-database compatibility matrix with each route, RPC, table, and required column.
