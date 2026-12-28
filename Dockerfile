@@ -2,7 +2,7 @@
 # JinoX AI — Production Multi-Stage Dockerfile
 # ==============================================================================
 
-# 1. Base image — keep aligned with package.json engines.node (>=22).
+# 1. Base image — keep aligned with package.json engines.node (22.x).
 FROM node:22-alpine AS base
 WORKDIR /app
 RUN apk add --no-cache libc6-compat
