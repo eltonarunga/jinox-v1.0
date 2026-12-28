@@ -1,9 +1,18 @@
 import { NextResponse } from "next/server";
 import { fetchCountiesFromDb, isSupabaseConfigured } from "@/lib/supabase";
+import { isPublicAggregateDataReleaseEnabled } from "@/lib/supabase/public-data-release";
+
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  if (!isPublicAggregateDataReleaseEnabled()) {
+    return NextResponse.json(
+      { error: { code: "PUBLIC_DATA_RELEASE_NOT_ENABLED", message: "Public aggregate data remains disabled until source provenance, publication rights, and data-owner approval are verified." } },
+      { status: 503, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+
   if (!isSupabaseConfigured()) {
     return NextResponse.json(
       { error: { code: "DATA_SOURCE_NOT_CONFIGURED", message: "County surveillance data is not configured for this deployment." } },
