@@ -66,6 +66,16 @@ The approve, reject, quarantine, and concurrent fixtures must be distinct becaus
 
 The curation test appends an inclusion event and creates a release manifest. Use a fresh disposable dataset/item pair for repeat runs, or explicitly provision a clean fixture set through a reviewed staging-only process.
 
+### Storage object integrity checks
+
+The storage integrity suite reuses the shared owner, unrelated-user, and pending-asset fixtures above; it creates its own synthetic orphan object during the run. No additional secret is required.
+
+- The pending asset must remain `pending_review`, belong to the owner token, and reference an existing private object.
+- Its case must remain open with consent status `obtained` or `ethics_waiver`, so the orphan-upload fixture can use the same case.
+- The owner and unrelated-user tokens are used to attempt overwrite and deletion of the registered object. If an unexpectedly permissive operation succeeds, the test attempts to restore the original synthetic object before failing.
+- The orphan object is uploaded under the owner/case prefix, checked to have no `clinical_assets` metadata row, and removed at the end of the test.
+- These tests are in `tests/integration/storage-integrity.test.mjs`; they are strict-staging-only and must not be run against production or a shared environment.
+
 ## What the suite verifies
 
 1. Project/dataset visibility for owner and collaborators, with unrelated-user denial.
@@ -74,7 +84,8 @@ The curation test appends an inclusion event and creates a release manifest. Use
 4. Reviewer access to submitted annotations but not drafts.
 5. Rejection of direct `annotation_reviews` writes and self-review.
 6. Global-admin-only asset review, non-owner requirement, audit immutability, and concurrency serialization.
-7. Role-gated curation, inclusion eligibility, append-only curation events, release creation, and immutable release manifests.
+7. Registered Storage object overwrite/delete denial, unrelated-user denial, and cleanup of unregistered orphan uploads.
+8. Role-gated curation, inclusion eligibility, append-only curation events, release creation, and immutable release manifests.
 
 ## Execution and interpretation
 
