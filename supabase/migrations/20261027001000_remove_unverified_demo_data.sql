@@ -1,3 +1,36 @@
+-- Clean-install compatibility baseline for the historical cleanup migrations.
+-- Existing deployments that already recorded this migration will not rerun it;
+-- they need an equivalent reviewed forward migration when reconciling schema.
+create table if not exists public.counties (
+  id uuid primary key default gen_random_uuid(),
+  name text not null unique,
+  fluoride_ppm numeric,
+  risk_tier text,
+  screened_count integer,
+  referral_rate text,
+  source text
+);
+create table if not exists public.dataset_snapshots (
+  id uuid primary key default gen_random_uuid(),
+  record_count integer not null default 0,
+  counties_covered integer not null default 0,
+  modalities text[] not null default '{}'::text[],
+  license text,
+  captured_at timestamptz not null default now()
+);
+create table if not exists public.model_versions (
+  id uuid primary key default gen_random_uuid(),
+  version text not null,
+  auc numeric,
+  min_subgroup_auc numeric,
+  sensitivity numeric,
+  specificity numeric
+);
+alter table public.counties enable row level security;
+alter table public.dataset_snapshots enable row level security;
+alter table public.model_versions enable row level security;
+revoke all on public.counties, public.dataset_snapshots, public.model_versions from public, anon, authenticated;
+
 -- Remove only the exact unverified sample rows previously seeded by the prototype.
 -- Preserve any other records and any real screening records.
 delete from public.dataset_snapshots

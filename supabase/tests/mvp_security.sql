@@ -1,0 +1,195 @@
+begin;
+
+select plan(19);
+
+select ok(
+  (select count(*) = 22
+   from (values
+     ('annotation_reviews'), ('clinical_assessments'), ('clinical_asset_reviews'),
+     ('clinical_assets'), ('clinical_cases'), ('clinical_observations'), ('counties'),
+     ('dataset_annotations'), ('dataset_item_curation_events'), ('dataset_items'),
+     ('dataset_releases'), ('dataset_snapshots'), ('environmental_measurements'),
+     ('genetic_risk_studies'), ('model_versions'), ('profiles'), ('research_audit_logs'),
+     ('research_consents'), ('research_datasets'), ('research_experiments'),
+     ('research_project_members'), ('research_projects')
+   ) expected(table_name)
+   join pg_class c on c.relname = expected.table_name
+   join pg_namespace n on n.oid = c.relnamespace and n.nspname = 'public'
+   where c.relkind = 'r' and c.relrowsecurity),
+  'all 22 public application tables exist and have RLS enabled'
+);
+
+select ok(
+  not has_table_privilege('anon', 'public.research_projects', 'SELECT'),
+  'anonymous users cannot read research projects'
+);
+
+select ok(
+  has_table_privilege('authenticated', 'public.research_projects', 'SELECT')
+  and has_table_privilege('authenticated', 'public.research_projects', 'UPDATE')
+  and not has_table_privilege('authenticated', 'public.research_projects', 'INSERT'),
+  'authenticated project reads and updates are granted while audited inserts stay RPC-only'
+);
+
+select ok(
+  not has_table_privilege('authenticated', 'public.research_audit_logs', 'INSERT'),
+  'authenticated users cannot directly insert audit rows'
+);
+
+select ok(
+  not has_table_privilege('authenticated', 'public.research_projects', 'INSERT')
+  and not has_table_privilege('authenticated', 'public.research_datasets', 'INSERT')
+  and not has_table_privilege('authenticated', 'public.research_experiments', 'INSERT')
+  and not has_table_privilege('authenticated', 'public.research_consents', 'INSERT'),
+  'audited research records can only be created through atomic RPCs'
+);
+
+select ok(
+  not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'research_audit_logs' and cmd = 'INSERT'
+  ),
+  'research audit log has no direct client INSERT policy'
+);
+
+select ok(
+  has_function_privilege(
+    'authenticated',
+    'public.create_research_project_with_audit(text,text,text)',
+    'EXECUTE'
+  ) and not has_function_privilege(
+    'anon',
+    'public.create_research_project_with_audit(text,text,text)',
+    'EXECUTE'
+  ),
+  'atomic project creation RPC is authenticated-only'
+);
+
+select ok(
+  not exists (
+    select 1
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef
+      and has_function_privilege('anon', p.oid, 'EXECUTE')
+      and not exists (
+        select 1 from pg_depend d
+        join pg_extension e on e.oid = d.refobjid
+        where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e'
+      )
+  ),
+  'no application SECURITY DEFINER function is executable by anonymous users'
+);
+
+select ok(
+  not exists (
+    select 1
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef
+      and not exists (
+        select 1 from unnest(coalesce(p.proconfig, array[]::text[])) cfg
+        where cfg like 'search_path=%'
+      )
+  ),
+  'all public SECURITY DEFINER functions pin their search_path'
+);
+
+select ok(
+  not exists (
+    select 1
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef
+      and pg_get_function_result(p.oid) <> 'trigger'
+      and not has_function_privilege('authenticated', p.oid, 'EXECUTE')
+      and not exists (
+        select 1 from pg_depend d
+        join pg_extension e on e.oid = d.refobjid
+        where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e'
+      )
+  ),
+  'authenticated users retain execute on application SECURITY DEFINER RPCs and RLS helpers'
+);
+
+select ok(
+  not exists (
+    select 1 from pg_policies
+    where schemaname = 'public' and tablename = 'research_projects'
+      and policyname = 'research_projects_update_manager'
+  ),
+  'broad manager project-update policy is removed'
+);
+
+select ok(
+  exists (
+    select 1 from pg_trigger t
+    join pg_class c on c.oid = t.tgrelid
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relname = 'research_project_members'
+      and t.tgname = 'enforce_canonical_project_owner_membership'
+      and not t.tgisinternal
+  ),
+  'canonical project owner membership trigger exists'
+);
+
+select ok(
+  exists (
+    select 1 from pg_trigger t
+    join pg_class c on c.oid = t.tgrelid
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relname = 'research_projects'
+      and t.tgname = 'prevent_project_owner_transfer'
+      and not t.tgisinternal
+  ),
+  'project ownership transfer guard exists'
+);
+
+select ok(
+  not exists (
+    select 1 from pg_policies
+    where schemaname = 'storage' and tablename = 'objects'
+      and policyname = 'case owners can upload private clinical files'
+  ),
+  'uninspected client uploads to the final clinical bucket are disabled'
+);
+
+select ok(
+  not exists (
+    select 1 from pg_policies
+    where schemaname = 'storage' and tablename = 'objects'
+      and policyname in (
+        'case owners can update private clinical files',
+        'case owners can delete private clinical files'
+      )
+  ),
+  'clients cannot mutate registered clinical Storage objects'
+);
+
+select ok(
+  has_table_privilege('authenticated', 'public.dataset_items', 'UPDATE')
+  and has_table_privilege('authenticated', 'public.dataset_annotations', 'UPDATE'),
+  'annotation assignment and draft update table privileges are present'
+);
+
+select ok(
+  not has_table_privilege('anon', 'public.clinical_cases', 'SELECT')
+  and not has_table_privilege('anon', 'public.dataset_items', 'SELECT'),
+  'anonymous users cannot read clinical cases or dataset work items'
+);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
+select is(
+  (select count(*) from public.research_projects),
+  0::bigint,
+  'an unrelated authenticated identity sees no research projects'
+);
+select throws_ok(
+  'select public.register_research_dataset_with_audit(''22222222-2222-4222-8222-222222222222'', ''Synthetic unauthorized probe'', '''', ''clinical_text'', ''synthetic'', ''synthetic_data'', null, 0)',
+  '42501',
+  'Project manager access required',
+  'a non-member cannot register a research dataset'
+);
+reset role;
+
+select * from finish();
+
+rollback;

@@ -147,12 +147,13 @@ export default function DataIntakePage() {
     if (insertError) { setError(insertError.code === "23505" ? "That case code already exists in your workspace." : "Could not create the case. Check the required fields and your workspace access, then try again."); return; }
     setCaseCode(""); setConsentConfirmed(false);
     await refreshCases(data.id);
-    setNotice("Case created. Uploads will remain private and pending review.");
+    setNotice("Case created. You can now record structured observations. File uploads remain disabled until server-side inspection and de-identification are deployed.");
   }
 
   async function uploadFiles(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(""); setNotice("");
+    if (!fileUploadsEnabled) { setError("File uploads are disabled until server-side malware scanning and modality-specific de-identification are deployed and verified. You can still create cases and record structured observations."); return; }
     if (!supabase || !userId || !selectedCaseId) { setError("Create or select a case before uploading files."); return; }
     if (!uploadConsentConfirmed) { setError("Confirm that this upload is covered by the case consent or approved ethics waiver and contains no direct identifiers."); return; }
     const uploadCase = cases.find((item) => item.id === selectedCaseId);
@@ -292,6 +293,8 @@ export default function DataIntakePage() {
 
   const selectedCase = cases.find((item) => item.id === selectedCaseId);
   const currentUploadType = uploadTypes[modality];
+  // Fail closed until an actual server-side scanning and de-identification worker is available.
+  const fileUploadsEnabled = false;
 
   return (
     <main className="min-h-screen text-neutral-950">
@@ -301,13 +304,13 @@ export default function DataIntakePage() {
           <div className="min-w-0">
             <p className="jx-eyebrow">DATA OPERATIONS / INTAKE</p>
             <h1 className="jx-heading">Multimodal data intake</h1>
-            <p className="jx-subheading">Create a pseudonymous case, upload source files to private storage, and record structured clinical observations.</p>
+            <p className="jx-subheading">Create pseudonymous cases and record structured research observations.</p>
           </div>
           <Link href="/datasets" className={secondary}>Dataset workspace</Link>
         </header>
 
         <PrototypeDataNotice className="mt-5" />
-        <p className="mt-2 text-xs leading-5 text-neutral-500">New uploads remain private and pending review. This intake does not perform diagnosis, server-side content inspection, malware scanning, image/DICOM pixel de-identification, or model inference; a pending status does not certify file contents or suitability.</p>
+        <p className="mt-2 text-xs leading-5 text-neutral-500">File uploads are disabled in this build because server-side malware scanning and modality-specific de-identification are not deployed. Browser-side checks cannot make a clinical file safe. Case metadata and structured observations remain available; no diagnosis or model inference is performed.</p>
         {error && <div role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</div>}
         {notice && <div role="status" className="jx-notice mt-4">{notice}</div>}
 
@@ -357,8 +360,8 @@ export default function DataIntakePage() {
           </section>
 
           <section id="upload-files" aria-labelledby="upload-files-title" className={panel}>
-            <h2 id="upload-files-title" className="text-lg font-semibold">2. Upload source files</h2>
-            <p className="mt-1 text-sm text-neutral-500">Each file is checked against modality-specific extension and size rules before upload.</p>
+            <h2 id="upload-files-title" className="text-lg font-semibold">2. Source file intake</h2>
+            <p className="mt-1 text-sm text-amber-800">Unavailable: file intake will reopen after server-side scanning and de-identification are deployed and tested. No file is accepted into the approved asset bucket in the meantime.</p>
             <div className="mt-4">
               <label className="block text-sm font-medium">Target case
                 <select className={field} value={selectedCaseId} onChange={(event) => setSelectedCaseId(event.target.value)} required>
@@ -374,7 +377,7 @@ export default function DataIntakePage() {
               </label>
               <div className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50 p-4">
                 <label className="block text-sm font-medium">Select files
-                  <input className="mt-3 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-black file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white" type="file" multiple accept={currentUploadType.accept} onChange={(event) => setFiles(Array.from(event.target.files ?? []))} />
+                  <input className="mt-3 block w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-black file:px-3 file:py-2 file:text-sm file:font-semibold file:text-white disabled:cursor-not-allowed disabled:opacity-50" type="file" multiple disabled={!fileUploadsEnabled} accept={currentUploadType.accept} onChange={(event) => setFiles(Array.from(event.target.files ?? []))} />
                 </label>
                 <p className="mt-2 text-xs leading-5 text-neutral-500">Accepted: {currentUploadType.accept.replaceAll(",", ", ")} · Maximum {Math.round(currentUploadType.maxBytes / (1024 * 1024))} MB per file.</p>
                 {files.length > 0 && <ul className="mt-3 space-y-1 text-xs text-neutral-700">{files.map((file) => <li key={file.name + file.size} className="flex justify-between gap-3"><span className="break-all">{file.name}</span><span className="shrink-0">{humanSize(file.size)}</span></li>)}</ul>}
@@ -383,7 +386,7 @@ export default function DataIntakePage() {
                 <input type="checkbox" checked={uploadConsentConfirmed} onChange={(event) => setUploadConsentConfirmed(event.target.checked)} className="mt-1 size-4 accent-black" />
                 <span>I confirm these files are covered by the selected case’s documented consent or ethics waiver, and contain no direct identifiers in the file content or metadata.</span>
               </label>
-              <button className={button} type="submit" disabled={busy || !selectedCaseId || !files.length}>{busy ? "Working…" : "Upload and register files"}</button>
+              <button className={button} type="submit" disabled={!fileUploadsEnabled || busy || !selectedCaseId || !files.length}>{busy ? "Working…" : "Uploads currently unavailable"}</button>
               {uploadProgress && <p role="status" className="text-sm text-neutral-600">{uploadProgress}</p>}
             </form>
             <div className="mt-5 border-t border-neutral-100 pt-4">

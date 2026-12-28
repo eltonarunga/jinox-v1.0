@@ -1,3 +1,17 @@
+-- The operational workflow needs a generic timestamp trigger helper. Keep the
+-- definition here so a clean migration replay does not depend on a later patch.
+create or replace function public.handle_updated_at()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+revoke all on function public.handle_updated_at() from public, anon, authenticated;
+
 -- JinoX operational annotation workflow.
 -- Enforces approved-asset intake, enables least-privilege project collaboration,
 -- and makes annotation submission/review transitions atomic.

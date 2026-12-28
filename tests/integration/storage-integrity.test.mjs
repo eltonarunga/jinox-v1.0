@@ -210,38 +210,20 @@ storageTest("unrelated user cannot overwrite or delete another user's registered
   assert.equal(deletePreserved, true, "An unrelated delete attempt must not remove or change a registered object");
 });
 
-storageTest("owner can remove an unregistered orphan from their open synthetic case", async () => {
+storageTest("owner cannot upload an uninspected file into the final clinical asset bucket", async () => {
   const owner = clientFor(env.JINOX_TEST_OWNER_TOKEN);
   const { userId, asset } = await getPendingAsset(owner);
-  const path = `${userId}/${asset.case_id}/${randomUUID()}-storage-orphan-probe.json`;
-  const fixture = new Blob(['{"synthetic":true,"purpose":"orphan-cleanup-test"}'], {
+  const path = `${userId}/${asset.case_id}/${randomUUID()}-uninspected-upload-probe.json`;
+  const fixture = new Blob(['{"synthetic":true,"purpose":"upload-gate-test"}'], {
     type: "application/json",
   });
 
-  try {
-    // Start cleanup scope before upload: Storage may commit the object even if
-    // the client receives an error response.
-    const { error: uploadError } = await owner.storage.from(bucket).upload(path, fixture, {
-      contentType: "application/json",
-      upsert: false,
-    });
-    assert.equal(uploadError, null, `Could not create synthetic orphan fixture: ${uploadError?.message}`);
-
-    const { data: registered, error: lookupError } = await owner.from("clinical_assets")
-      .select("id").eq("storage_path", path);
-    assert.equal(lookupError, null);
-    assert.equal(registered?.length ?? 0, 0, "Orphan fixture must not have an asset metadata row");
-
-    const { error: removeError } = await owner.storage.from(bucket).remove([path]);
-    assert.equal(removeError, null, `Owner should be able to remove an unregistered orphan: ${removeError?.message}`);
-    await assertObjectAbsent(owner, path);
-  } finally {
-    // Retry cleanup even after an ambiguous upload response. A permission or
-    // network error must never be treated as proof that the object is absent.
-    const { error: cleanupError } = await owner.storage.from(bucket).remove([path]);
-    assert.equal(cleanupError, null, `Orphan cleanup failed: ${cleanupError?.message}`);
-    await assertObjectAbsent(owner, path);
-  }
+  const { error: uploadError } = await owner.storage.from(bucket).upload(path, fixture, {
+    contentType: "application/json",
+    upsert: false,
+  });
+  assert.ok(uploadError, "Client uploads must be denied until server-side scanning and de-identification are deployed");
+  await assertObjectAbsent(owner, path);
 });
 
 if (!enabled) {
