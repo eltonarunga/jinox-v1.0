@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: migration-replay-v2-${{ github.ref }}
+  group: migration-replay-v3-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -54,7 +54,3 @@ jobs:
       - name: Run database security regression tests
         run: supabase test db --local
 
-      - name: Stop disposable local Supabase stack
-        if: always()
-        timeout-minutes: 3
-        run: timeout 120s supabase stop --no-backup || true
