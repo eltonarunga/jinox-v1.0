@@ -1,6 +1,6 @@
 begin;
 
-select plan(16);
+select plan(18);
 
 select ok(
   (select count(*) = 22
@@ -63,6 +63,29 @@ select ok(
     'EXECUTE'
   ),
   'atomic project creation RPC is authenticated-only'
+);
+
+select ok(
+  not exists (
+    select 1
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef
+      and has_function_privilege('anon', p.oid, 'EXECUTE')
+  ),
+  'no public SECURITY DEFINER function is executable by anonymous users'
+);
+
+select ok(
+  not exists (
+    select 1
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef
+      and not exists (
+        select 1 from unnest(coalesce(p.proconfig, array[]::text[])) cfg
+        where cfg like 'search_path=%'
+      )
+  ),
+  'all public SECURITY DEFINER functions pin their search_path'
 );
 
 select ok(
