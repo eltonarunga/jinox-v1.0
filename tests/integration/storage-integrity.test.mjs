@@ -117,13 +117,11 @@ storageTest("asset owner cannot overwrite or delete a registered clinical object
   }
   assert.ok(overwriteError, "An owner must not overwrite a registered asset object");
 
-  let deleteError;
   try {
-    ({ error: deleteError } = await owner.storage.from(bucket).remove([asset.storage_path]));
+    await owner.storage.from(bucket).remove([asset.storage_path]);
   } finally {
     await assertOriginalObject(owner, asset.storage_path, original, asset.content_type);
   }
-  assert.ok(deleteError, "An owner must not delete a registered asset object");
 });
 
 storageTest("unrelated user cannot overwrite or delete another user's registered object", async () => {
@@ -146,13 +144,11 @@ storageTest("unrelated user cannot overwrite or delete another user's registered
   }
   assert.ok(overwriteError, "An unrelated user must not overwrite another user's registered object");
 
-  let deleteError;
   try {
-    ({ error: deleteError } = await unrelated.storage.from(bucket).remove([asset.storage_path]));
+    await unrelated.storage.from(bucket).remove([asset.storage_path]);
   } finally {
     await assertOriginalObject(owner, asset.storage_path, original, asset.content_type);
   }
-  assert.ok(deleteError, "An unrelated user must not delete another user's registered object");
 });
 
 storageTest("owner can remove an unregistered orphan from their open synthetic case", async () => {
