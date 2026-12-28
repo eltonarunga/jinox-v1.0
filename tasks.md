@@ -66,6 +66,18 @@ Define and test recovery, monitoring, access revocation, incident ownership, and
 
 **Acceptance:** Recovery objectives agreed; staging restore recorded; escalation owners identified; procedures cover unauthorized access, disclosure, credential exposure, and withdrawal.
 
+### JX-025 — Environment isolation and deployment configuration
+**Status:** Pending · **Milestone:** M1  
+Prove that local, Preview, staging, and production environments use the intended isolated credentials and data boundaries. Preview must not read or mutate production Supabase data. Document variable scope, deployment promotion, and rollback.
+
+**Acceptance:** Environment inventory is reviewed; Preview-to-production access is denied; staging uses synthetic fixtures; production credentials are scoped only to production deployments; no secret is exposed to client bundles.
+
+### JX-026 — MFA assurance and sensitive-operation step-up
+**Status:** Pending · **Milestone:** M1  
+Evaluate Supabase Auth MFA support and enforce appropriate assurance levels for sensitive patient-data, annotation, export, and administrative operations at the authorization boundary. UI prompts alone are insufficient.
+
+**Acceptance:** Supported MFA enrollment and recovery flows are documented; staging tests prove non-step-up sessions are denied on protected operations and authorized MFA sessions can proceed; service-role credentials remain server-only.
+
 ## P1 — Dataset curation and annotation operations
 
 ### JX-008 — Dataset curation workbench
@@ -200,16 +212,3 @@ The proposal-aligned six-layer research vision is decomposed in [the Google.org 
 ## Backlog maintenance
 
 Give every task a unique ID, milestone, status, testable acceptance criteria, and verification link. Move completed tasks to the completed section with evidence rather than deleting history.
-
-
-### JX-025 — Environment isolation and deployment configuration
-**Status:** Pending · **Milestone:** M1  
-Prove that local, Preview, staging, and production environments use the intended isolated credentials and data boundaries. Preview must not read or mutate production Supabase data. Document variable scope, deployment promotion, and rollback.
-
-**Acceptance:** Environment inventory is reviewed; Preview-to-production access is denied; staging uses synthetic fixtures; production credentials are scoped only to production deployments; no secret is exposed to client bundles.
-
-### JX-026 — MFA assurance and sensitive-operation step-up
-**Status:** Pending · **Milestone:** M1  
-Evaluate Supabase Auth MFA support and enforce appropriate assurance levels for sensitive patient-data, annotation, export, and administrative operations at the authorization boundary. UI prompts alone are insufficient.
-
-**Acceptance:** Supported MFA enrollment and recovery flows are documented; staging tests prove non-step-up sessions are denied on protected operations and authorized MFA sessions can proceed; service-role credentials remain server-only.
