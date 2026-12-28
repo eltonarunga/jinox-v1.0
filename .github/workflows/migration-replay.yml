@@ -32,7 +32,7 @@ jobs:
         run: npm install --global "supabase@3.8.0"
 
       - name: Initialize isolated local Supabase configuration
-        run: supabase init --project-id jinox-migration-replay
+        run: supabase init
 
       - name: Start disposable local Supabase stack
         run: supabase start
