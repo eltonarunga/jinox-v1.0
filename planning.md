@@ -1,12 +1,12 @@
 # JinoX AI — Product and engineering roadmap
 
 **Status:** Active working roadmap  
-**Last reviewed:** 2026-12-24  
+**Last reviewed:** 2026-12-28  
 **Product stage:** Early-stage AI data operations prototype
 
 ## 1. Product direction
 
-> **MVP release control:** The canonical multi-user release gates, acceptance checklist, evidence register, and session handoff protocol are maintained in [docs/release/multi-user-mvp-readiness.md](docs/release/multi-user-mvp-readiness.md). Coding agents must read it before planning work and update it only when verification evidence exists.
+> **MVP release control:** The canonical multi-user release gates, acceptance checklist, evidence register, and session handoff protocol are maintained in [docs/release/multi-user-mvp-readiness.md](docs/release/multi-user-mvp-readiness.md). The implementation sequence for closing security, workflow, and operational gaps is in the [product finalization execution plan](docs/release/product-finalization-execution-plan.md). Coding agents must read both before planning work and update status only when verification evidence exists.
 
 
 JinoX AI is an AI data operations platform and managed data services business, inspired by the data-centric operating model of companies such as Scale AI. It will help customers and research teams convert raw domain data into reliable, traceable datasets and model-ready assets.
