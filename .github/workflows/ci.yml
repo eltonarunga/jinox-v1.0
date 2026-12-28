@@ -35,7 +35,10 @@ jobs:
       - name: Unit Tests
         run: npm run test:unit
 
-      - name: Staging Authorization Integration Tests
+      # This ordinary CI job does not receive the protected staging secrets.
+      # The integration test files therefore skip their remote assertions unless
+      # fixtures are explicitly provided. Strict staging verification is separate.
+      - name: Fixture-gated integration test harness (not staging verification)
         run: npm run test:integration
 
       - name: Type Check
