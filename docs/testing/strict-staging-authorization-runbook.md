@@ -99,7 +99,7 @@ The workflow exports these protected variables to the test process. The test sti
 - `JINOX_TEST_RELEASE_STALE_ITEM_ID`
 - `JINOX_TEST_RELEASE_ELIGIBLE_ITEM_ID`
 
-The workflow itself sets `JINOX_REQUIRE_STAGING_TESTS=1` and `JINOX_REQUIRE_ANNOTATION_WORKFLOW_TESTS=1`. Do not weaken or remove these flags to make a run pass.
+The workflow itself sets `JINOX_REQUIRE_STAGING_TESTS=1`, `JINOX_REQUIRE_ANNOTATION_WORKFLOW_TESTS=1`, and `JINOX_REQUIRE_STORAGE_INTEGRITY_TESTS=1`. The storage integrity tests reuse the configured owner, unrelated-user, and pending-asset fixtures. Do not weaken or remove these flags to make a run pass.
 
 ## 3. Validate fixture state before execution
 
@@ -113,6 +113,7 @@ At minimum, confirm:
 - Owner and project-role tokens map to the intended staging users and memberships.
 - The unrelated user has no membership or indirect access to the configured project.
 - The assigned item, approved asset, and pending asset belong to the configured staging project/dataset and have the expected initial states.
+- The pending asset's private object exists; its case remains open and consent-eligible. The storage integrity tests create and clean up a synthetic orphan object under this case.
 - The asset-review fixture IDs are distinct and in the expected pending states; the concurrent-review fixture is reserved for the concurrency test.
 - The curation dataset has one eligible and one ineligible synthetic item.
 - The annotation fixtures represent the exact preconditions in their test names (stale submitted revision, wrong assignee, current submitted revision for acceptance, current submitted revision for changes requested, active item, queued item).
@@ -142,7 +143,7 @@ For each run, record:
 - Staging project identifier in a restricted record (never credentials).
 - Confirmation that the environment was dedicated staging and fixtures were synthetic.
 - Test counts: passed, failed, skipped. Include skipped test names and reasons; for Gate verification, required tests must have zero skips.
-- Covered roles and scenarios, including unrelated-user denial, role boundaries, asset access, review transitions, annotation assignment/review, curation, and release behaviour.
+- Covered roles and scenarios, including unrelated-user denial, role boundaries, asset access, review transitions, annotation assignment/review, curation, release behaviour, registered-object overwrite/delete denial, and orphan cleanup.
 - Any failure, incident, fixture restoration, and rerun reference.
 - Operator and reviewer sign-off.
 
