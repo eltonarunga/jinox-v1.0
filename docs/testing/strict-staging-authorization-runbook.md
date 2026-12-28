@@ -39,6 +39,24 @@ Add the following as **environment secrets** in the repository's `jinox-staging`
 - `JINOX_TEST_VIEWER_TOKEN`
 - `JINOX_TEST_UNRELATED_TOKEN`
 
+### Gate A project ownership and PI-management fixtures
+
+- `JINOX_TEST_PI_MANAGEMENT_PROJECT_ID` — a synthetic project owned by the configured owner identity, with distinct owner, principal-investigator, researcher, reviewer, and viewer memberships.
+- `JINOX_TEST_PI_MANAGEMENT_DATASET_ID` — a synthetic dataset in that project for PI manager-permission tests.
+- `JINOX_TEST_OWNER_INVARIANT_PROJECT_ID` — a dedicated disposable project owned by the configured owner identity. The owner-invariant test remains disabled unless the separate `JINOX_TEST_OWNER_GUARD_ENABLED` environment variable is explicitly set to `1` after a reviewed safeguard migration is installed.
+
+The PI-management project and dataset IDs are required by strict mode. Confirm the owner and PI are different Auth users and verify every role membership before dispatch.
+
+### Optional direct audit-write denial probes
+
+These tests attempt writes and must remain disabled unless all three protected **environment variables** in `jinox-staging` are explicitly set to `1`:
+
+- `JINOX_TEST_AUDIT_INSERT_DENIALS_ENABLED` — operator opt-in for the member, unrelated-user, and anonymous direct-insert denial probes.
+- `JINOX_TEST_AUDIT_SCHEMA_RECONCILED` — confirms the staging audit table schema, applied migration history, effective grants, and RLS policies have been reviewed against the test assumptions.
+- `JINOX_TEST_DISPOSABLE_STAGING` — confirms the target is isolated disposable staging and can be reset after the write probes.
+
+The workflow exports these protected variables to the test process. The test still skips unless all three are exactly `1` and the PI fixtures are present. Do not enable them on production, shared staging, or any environment containing patient data. A passing run is meaningful only if the run log confirms the probes executed rather than skipped.
+
 ### Assignment and asset access fixtures
 
 - `JINOX_TEST_ASSIGNED_ITEM_ID`
