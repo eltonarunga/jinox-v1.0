@@ -4,7 +4,7 @@
 
 **Status:** In progress — readiness has not yet been demonstrated.
 **Owner:** Product/engineering
-**Last reviewed:** 2026-12-27
+**Last reviewed:** 2026-12-28
 **Target:** Controlled MVP release after all P0 gates pass.
 
 > **Release claim rule:** Do not describe JinoX as a secure, production-ready multi-user platform until the critical acceptance tests in this document have passed in a dedicated staging environment and the evidence is linked here. A completed UI, source-code review, ordinary CI pass, or skipped integration suite is not sufficient.
@@ -22,6 +22,8 @@ The MVP includes:
 - Auditability, operational monitoring, recovery procedures, and onboarding documentation.
 
 The MVP does **not** claim a deployed clinical decision-support system, live clinical inference, real-patient-data readiness, a complete annotation workforce platform, production dataset delivery, or an operational model-training platform unless those capabilities are separately implemented and verified.
+
+**Execution sequence:** Use the [product finalization execution plan](product-finalization-execution-plan.md) for the dependency order across environment isolation, database reconciliation, safe intake, audit integrity, workforce operations, and controlled dataset delivery.
 
 ## 2. Status vocabulary
 
@@ -46,6 +48,7 @@ Never mark a task complete because a screen exists, a test was skipped, or an im
 - [ ] A user removed from a project loses access, including through previously issued credentials/URLs within the documented revocation model.
 - [ ] Role escalation and self-approval/self-review restrictions are tested.
 - [ ] Authentication and authorization failures do not leak secrets or sensitive resource existence.
+- [ ] MFA/assurance-level requirements are defined for sensitive operations and enforced server-side/database-side where supported; non-step-up sessions are denied in staging tests.
 
 **Evidence required:** dedicated staging authorization workflow results, role matrix, relevant test files, and sanitized logs. Follow [the strict staging authorization runbook](../testing/strict-staging-authorization-runbook.md) to provision synthetic fixtures, configure protected environment secrets, execute the manual fail-closed workflow, and record results. Ordinary CI that skips staging tests does not satisfy this gate.
 
@@ -71,6 +74,9 @@ Never mark a task complete because a screen exists, a test was skipped, or an im
 - [ ] Malware scanning, quarantine, archive handling, and file inspection limitations are documented and enforced.
 - [ ] Sensitive clinical identifiers are not written to application logs, analytics, traces, or error messages.
 - [ ] Secrets are server-only, rotated where required, and absent from source, client bundles, logs, and test artifacts.
+- [ ] Preview, staging, and production environment credentials are isolated; Preview deployments cannot access production Supabase data.
+- [ ] Uploads enter a private quarantine area; unscanned or failed files cannot receive ordinary signed URLs or enter approved datasets.
+- [ ] File processing is modality-aware: DICOM and medical images are not passed through generic CDR transformations that could alter clinically relevant pixels or metadata.
 - [ ] Retention, deletion, backup, restore, and incident response responsibilities are documented.
 - [ ] Real patient data remains disabled until legal basis, ethics/consent, de-identification, and technical controls are approved.
 
