@@ -19,8 +19,9 @@ if (strict && missing.length) {
   throw new Error(`Strict storage integrity tests require staging fixtures. Missing: ${missing.join(", ")}`);
 }
 
-const enabled = missing.length === 0;
+const enabled = strict;
 const storageTest = enabled ? test : test.skip;
+const skipReason = "Set JINOX_REQUIRE_STORAGE_INTEGRITY_TESTS=1 only in the dedicated staging workflow";
 
 function clientFor(token) {
   return createClient(env.JINOX_TEST_SUPABASE_URL, env.JINOX_TEST_SUPABASE_ANON_KEY, {
@@ -195,6 +196,6 @@ storageTest("owner can remove an unregistered orphan from their open synthetic c
 
 if (!enabled) {
   test("storage integrity prerequisites", {
-    skip: `Set staging-only variables: ${missing.join(", ")}`,
+    skip: skipReason,
   }, () => {});
 }
