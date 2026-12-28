@@ -69,6 +69,7 @@ async function assertOriginalObject(owner, path, original, contentType) {
   assert.equal(readError, null, `Registered object must remain readable: ${readError?.message}`);
   assert.ok(current, "Registered object must remain present");
   assert.equal(await sameBytes(current, original), true, "Registered object bytes must remain unchanged");
+  return Boolean(unchanged);
 }
 
 async function getPendingAsset(owner) {
@@ -104,6 +105,7 @@ storageTest("asset owner cannot overwrite or delete a registered clinical object
 
   const replacement = new Blob(["JinoX storage overwrite denial probe"], { type: asset.content_type });
   let overwriteError;
+  let overwritePreserved;
   try {
     ({ error: overwriteError } = await owner.storage.from(bucket).upload(
       asset.storage_path,
@@ -113,15 +115,18 @@ storageTest("asset owner cannot overwrite or delete a registered clinical object
   } finally {
     // Verify bytes even when the upload response is an error: the server may
     // have committed the write before the response was lost.
-    await assertOriginalObject(owner, asset.storage_path, original, asset.content_type);
+    overwritePreserved = await assertOriginalObject(owner, asset.storage_path, original, asset.content_type);
   }
   assert.ok(overwriteError, "An owner must not overwrite a registered asset object");
+  assert.equal(overwritePreserved, true, "An overwrite attempt must not change registered object bytes");
 
+  let deletePreserved;
   try {
     await owner.storage.from(bucket).remove([asset.storage_path]);
   } finally {
-    await assertOriginalObject(owner, asset.storage_path, original, asset.content_type);
+    deletePreserved = await assertOriginalObject(owner, asset.storage_path, original, asset.content_type);
   }
+  assert.equal(deletePreserved, true, "A delete attempt must not remove or change a registered object");
 });
 
 storageTest("unrelated user cannot overwrite or delete another user's registered object", async () => {
@@ -133,6 +138,7 @@ storageTest("unrelated user cannot overwrite or delete another user's registered
   assert.ok(original);
 
   let overwriteError;
+  let overwritePreserved;
   try {
     ({ error: overwriteError } = await unrelated.storage.from(bucket).upload(
       asset.storage_path,
@@ -140,15 +146,18 @@ storageTest("unrelated user cannot overwrite or delete another user's registered
       { contentType: asset.content_type, upsert: true },
     ));
   } finally {
-    await assertOriginalObject(owner, asset.storage_path, original, asset.content_type);
+    overwritePreserved = await assertOriginalObject(owner, asset.storage_path, original, asset.content_type);
   }
   assert.ok(overwriteError, "An unrelated user must not overwrite another user's registered object");
+  assert.equal(overwritePreserved, true, "An unrelated overwrite attempt must not change registered object bytes");
 
+  let deletePreserved;
   try {
     await unrelated.storage.from(bucket).remove([asset.storage_path]);
   } finally {
-    await assertOriginalObject(owner, asset.storage_path, original, asset.content_type);
+    deletePreserved = await assertOriginalObject(owner, asset.storage_path, original, asset.content_type);
   }
+  assert.equal(deletePreserved, true, "An unrelated delete attempt must not remove or change a registered object");
 });
 
 storageTest("owner can remove an unregistered orphan from their open synthetic case", async () => {
