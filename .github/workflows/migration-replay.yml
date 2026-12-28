@@ -32,7 +32,17 @@ jobs:
         run: npm install --global "supabase@3.8.0"
 
       - name: Initialize isolated local Supabase configuration
-        run: supabase init
+        run: |
+          supabase init
+          if [ -f supabase/config.toml ]; then
+            sed -i -E 's/^project_id[[:space:]]*=.*/project_id = "jinox-migration-replay"/' supabase/config.toml
+          elif [ -f supabase/config.jsonc ]; then
+            sed -i -E 's/("project_id"[[:space:]]*:[[:space:]]*)"[^"]*"/\1"jinox-migration-replay"/' supabase/config.jsonc
+          else
+            echo "Supabase CLI did not create a recognized config file"
+            exit 1
+          fi
+          grep -n "project_id" supabase/config.*
 
       - name: Start disposable local Supabase stack
         timeout-minutes: 15
