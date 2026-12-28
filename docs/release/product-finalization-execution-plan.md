@@ -70,7 +70,7 @@ No later phase can waive an earlier security or governance gate.
 
 ### Staging progress — 2026-12-28
 
-Two forward-only migrations were applied to the dedicated staging project to tighten defaults for objects created by the `postgres` role. The first removes default table/sequence grants and schema-specific function grants to `anon` and `authenticated` in `public`; the second removes the global default `PUBLIC EXECUTE` grant for future functions created by `postgres`. A disposable table/sequence/function probe passed and its objects were removed. The main project was not modified. This is a limited privilege-hardening step only: the staging application schema is still empty, the legacy baseline dependency remains unresolved, and strict multi-role authorization verification is not complete.
+Two forward-only migrations were applied to the dedicated staging project to tighten defaults for objects created by the `postgres` role. The first removes default table/sequence grants and schema-specific function grants to `anon` and `authenticated` in `public`; the second removes the global default `PUBLIC EXECUTE` grant for future functions created by `postgres`. A disposable table/sequence/function probe passed and its objects were removed; the reproducible SQL is in [the staging default-privilege probe](../testing/staging-default-privilege-probe-2026-12-28.sql). The main project was not modified. This is a limited privilege-hardening step only: the staging application schema is still empty, the legacy baseline dependency remains unresolved, and strict multi-role authorization verification is not complete.
 
 ### Exit evidence
 - Reviewed schema and migration-history snapshot with secrets and personal data excluded.
