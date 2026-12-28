@@ -1,10 +1,10 @@
 # JinoX AI — Product and engineering backlog
 
 **Status:** Active backlog  
-**Last reviewed:** 2026-12-27  
+**Last reviewed:** 2026-12-28  
 **Prioritization:** P0 = security/release blocker; P1 = core data operations; P2 = model development and scale; P3 = gated research expansion
 
-This backlog is organized around JinoX's AI data operations business: collect, curate, annotate, quality-check, deliver datasets, then support model training and evaluation. See [the product operating model](docs/product/operating-model.md) and [roadmap](planning.md).
+This backlog is organized around JinoX's AI data operations business: collect, curate, annotate, quality-check, deliver datasets, then support model training and evaluation. See [the product operating model](docs/product/operating-model.md), [roadmap](planning.md), and the [product finalization execution plan](docs/release/product-finalization-execution-plan.md).
 
 ## Working agreements
 
@@ -50,9 +50,9 @@ PR #127 removed the research-workspace migration's dependency on the deprecated 
 
 ### JX-005 — Secure collection and file intake
 **Status:** Pending · **Milestone:** M1  
-Implement server-side file signature/content inspection, malware scanning, quarantine, safe archive handling, and a documented DICOM/medical-image de-identification approach. The 2026-12-27 [Storage access and asset-integrity source audit](docs/testing/storage-access-source-audit.md) also records the need to remove post-upload object overwrite and registered-object deletion paths while preserving cleanup of unregistered orphan uploads. No fix is merged or staging-verified.
+Implement a private quarantine-first intake pipeline: server-side file signature/content inspection, malware scanning, safe archive handling, modality-aware DICOM/medical-image validation, metadata and burned-in-text de-identification, and controlled promotion to approved private storage. Generic CDR must not be applied blindly to DICOM or imaging formats. The 2026-12-27 [Storage access and asset-integrity source audit](docs/testing/storage-access-source-audit.md) also records the need to remove post-upload object overwrite and registered-object deletion paths while preserving cleanup of unregistered orphan uploads. No fix is merged or staging-verified.
 
-**Acceptance:** Checks do not rely only on browser/MIME/extension; malformed, oversized, and malicious files are rejected; de-identification is validated; real-data limitations are explicit.
+**Acceptance:** Uninspected objects remain isolated in private quarantine; scan/inspection failures fail closed; no ordinary signed URL or dataset eligibility exists before approval; malformed, oversized, and malicious files are rejected; de-identification is validated with representative test fixtures; real-data limitations are explicit.
 
 ### JX-006 — Collection provenance and intake remediation
 **Status:** Pending · **Milestone:** M1  
@@ -94,7 +94,7 @@ The current workspace supports structured labels/notes, draft save, submission, 
 
 ### JX-012 — Independent QA, review, and adjudication
 **Status:** In progress — independent review foundation implemented; full QA operations remain incomplete · **Milestone:** M3  
-The current source includes a reviewer queue and an independent accept/changes-requested/reject operation with reviewer authorization, self-review denial, review history, and item-state transition. Sampling, disagreement management, adjudication, gold/reference sets, agreement metrics, quality reporting, and staging verification remain incomplete.
+The current source includes a reviewer queue and an independent accept/changes-requested/reject operation with reviewer authorization, self-review denial, review history, and item-state transition. Sampling, disagreement management, adjudication, gold/reference sets, agreement metrics (including task-appropriate Cohen/Fleiss/weighted kappa), QC rules, quality reporting, and staging verification remain incomplete. Metrics must define their sample, assumptions, missingness, and interpretation; generic thresholds must not automatically decide annotation acceptance.
 
 **Acceptance:** Self-review is blocked in UI and database; reviewer rationale is captured; disagreement history is retained; agreement metrics define method, denominator, and sample.
 
@@ -151,8 +151,8 @@ Add benchmark evaluation, subgroup analysis, model artifact registry, versioning
 **Acceptance:** Evaluation protocol and cohorts are explicit; metrics include uncertainty and limitations; outputs are traceable; deployment remains separately gated.
 
 ### JX-021 — Workforce qualification and operations
-**Status:** Future / validate demand · **Milestone:** M5  
-Explore annotator onboarding, qualification, training, availability, workload, reviewer capacity, and contributor operations.
+**Status:** Pending — core workflow gap · **Milestone:** M2–M5  
+Implement the minimum project-scoped task operations required for the data-operations lifecycle: qualification/eligibility, assignment and reassignment, workload visibility, role-bound state transitions, reviewer capacity, and adjudication. Defer compensation and broad contributor marketplace functions until demand and governance are validated.
 
 **Acceptance:** Role qualification is verified; workload and quality are measured fairly; contributor identity/payment data is segregated from clinical records and labels; capacity assumptions are validated.
 
@@ -200,3 +200,16 @@ The proposal-aligned six-layer research vision is decomposed in [the Google.org 
 ## Backlog maintenance
 
 Give every task a unique ID, milestone, status, testable acceptance criteria, and verification link. Move completed tasks to the completed section with evidence rather than deleting history.
+
+
+### JX-025 — Environment isolation and deployment configuration
+**Status:** Pending · **Milestone:** M1  
+Prove that local, Preview, staging, and production environments use the intended isolated credentials and data boundaries. Preview must not read or mutate production Supabase data. Document variable scope, deployment promotion, and rollback.
+
+**Acceptance:** Environment inventory is reviewed; Preview-to-production access is denied; staging uses synthetic fixtures; production credentials are scoped only to production deployments; no secret is exposed to client bundles.
+
+### JX-026 — MFA assurance and sensitive-operation step-up
+**Status:** Pending · **Milestone:** M1  
+Evaluate Supabase Auth MFA support and enforce appropriate assurance levels for sensitive patient-data, annotation, export, and administrative operations at the authorization boundary. UI prompts alone are insufficient.
+
+**Acceptance:** Supported MFA enrollment and recovery flows are documented; staging tests prove non-step-up sessions are denied on protected operations and authorized MFA sessions can proceed; service-role credentials remain server-only.
