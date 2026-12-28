@@ -33,13 +33,42 @@ async function downloadObject(client, path) {
   return client.storage.from(bucket).download(path);
 }
 
-async function restoreObject(owner, path, original, contentType) {
-  const { data: current, error: readError } = await downloadObject(owner, path);
-  const { error: restoreError } = await owner.storage.from(bucket).upload(path, original, {
-    contentType,
-    upsert: !readError && Boolean(current),
-  });
-  assert.equal(restoreError, null, `Could not restore disposable storage fixture: ${restoreError?.message}`);
+async function sameBytes(left, right) {
+  return Buffer.from(await left.arrayBuffer()).equals(Buffer.from(await right.arrayBuffer()));
+}
+
+/**
+ * Confirm that a registered staging fixture still contains its original bytes.
+ * Always attempt restoration on a missing, unreadable, or changed object. This
+ * covers ambiguous network failures where the server may have committed a write
+ * even though the client received an error response.
+ */
+async function assertOriginalObject(owner, path, original, contentType) {
+  let { data: current, error: readError } = await downloadObject(owner, path);
+  const unchanged = !readError && current && await sameBytes(current, original);
+
+  if (!unchanged) {
+    const { error: restoreError } = await owner.storage.from(bucket).upload(path, original, {
+      contentType,
+      upsert: true,
+    });
+    assert.equal(
+      restoreError,
+      null,
+      `Could not restore disposable storage fixture: ${restoreError?.message ?? readError?.message ?? "unknown error"}`,
+    );
+
+    const restored = await downloadObject(owner, path);
+    current = restored.data;
+    readError = restored.error;
+    assert.equal(readError, null, `Could not verify restored storage fixture: ${readError?.message}`);
+    assert.ok(current, "Restored storage fixture must exist");
+    assert.equal(await sameBytes(current, original), true, "Restored storage fixture bytes must match the original");
+  }
+
+  assert.equal(readError, null, `Registered object must remain readable: ${readError?.message}`);
+  assert.ok(current, "Registered object must remain present");
+  assert.equal(await sameBytes(current, original), true, "Registered object bytes must remain unchanged");
 }
 
 async function getPendingAsset(owner) {
@@ -74,29 +103,27 @@ storageTest("asset owner cannot overwrite or delete a registered clinical object
   assert.ok(original);
 
   const replacement = new Blob(["JinoX storage overwrite denial probe"], { type: asset.content_type });
-  const { error: overwriteError } = await owner.storage.from(bucket).upload(
-    asset.storage_path,
-    replacement,
-    { contentType: asset.content_type, upsert: true }
-  );
-
-  // If the policy is unexpectedly permissive, restore the synthetic fixture before failing.
-  if (!overwriteError) await restoreObject(owner, asset.storage_path, original, asset.content_type);
+  let overwriteError;
+  try {
+    ({ error: overwriteError } = await owner.storage.from(bucket).upload(
+      asset.storage_path,
+      replacement,
+      { contentType: asset.content_type, upsert: true },
+    ));
+  } finally {
+    // Verify bytes even when the upload response is an error: the server may
+    // have committed the write before the response was lost.
+    await assertOriginalObject(owner, asset.storage_path, original, asset.content_type);
+  }
   assert.ok(overwriteError, "An owner must not overwrite a registered asset object");
 
-  const { data: afterOverwrite, error: afterOverwriteError } = await downloadObject(owner, asset.storage_path);
-  assert.equal(afterOverwriteError, null, "Registered object must remain present after denied overwrite");
-  assert.equal(afterOverwrite.size, original.size, "Registered object size must remain unchanged");
-
-  await owner.storage.from(bucket).remove([asset.storage_path]);
-  const { data: afterDelete, error: afterDeleteError } = await downloadObject(owner, asset.storage_path);
-
-  // Restore the disposable object if the current policy allowed deletion.
-  if (afterDeleteError || !afterDelete) {
-    await restoreObject(owner, asset.storage_path, original, asset.content_type);
+  let deleteError;
+  try {
+    ({ error: deleteError } = await owner.storage.from(bucket).remove([asset.storage_path]));
+  } finally {
+    await assertOriginalObject(owner, asset.storage_path, original, asset.content_type);
   }
-  assert.equal(afterDeleteError, null, "An owner must not delete a registered asset object");
-  assert.ok(afterDelete, "Registered object must remain present after a delete attempt");
+  assert.ok(deleteError, "An owner must not delete a registered asset object");
 });
 
 storageTest("unrelated user cannot overwrite or delete another user's registered object", async () => {
@@ -107,21 +134,25 @@ storageTest("unrelated user cannot overwrite or delete another user's registered
   assert.equal(originalError, null);
   assert.ok(original);
 
-  const { error: overwriteError } = await unrelated.storage.from(bucket).upload(
-    asset.storage_path,
-    new Blob(["unrelated overwrite denial probe"], { type: asset.content_type }),
-    { contentType: asset.content_type, upsert: true }
-  );
-  if (!overwriteError) await restoreObject(owner, asset.storage_path, original, asset.content_type);
+  let overwriteError;
+  try {
+    ({ error: overwriteError } = await unrelated.storage.from(bucket).upload(
+      asset.storage_path,
+      new Blob(["unrelated overwrite denial probe"], { type: asset.content_type }),
+      { contentType: asset.content_type, upsert: true },
+    ));
+  } finally {
+    await assertOriginalObject(owner, asset.storage_path, original, asset.content_type);
+  }
   assert.ok(overwriteError, "An unrelated user must not overwrite another user's registered object");
 
-  await unrelated.storage.from(bucket).remove([asset.storage_path]);
-  const { data: afterDelete, error: afterDeleteError } = await downloadObject(owner, asset.storage_path);
-  if (afterDeleteError || !afterDelete) {
-    await restoreObject(owner, asset.storage_path, original, asset.content_type);
+  let deleteError;
+  try {
+    ({ error: deleteError } = await unrelated.storage.from(bucket).remove([asset.storage_path]));
+  } finally {
+    await assertOriginalObject(owner, asset.storage_path, original, asset.content_type);
   }
-  assert.equal(afterDeleteError, null, "Unrelated delete attempt must not remove the registered object");
-  assert.ok(afterDelete);
+  assert.ok(deleteError, "An unrelated user must not delete another user's registered object");
 });
 
 storageTest("owner can remove an unregistered orphan from their open synthetic case", async () => {
@@ -144,7 +175,8 @@ storageTest("owner can remove an unregistered orphan from their open synthetic c
     assert.equal(lookupError, null);
     assert.equal(registered?.length ?? 0, 0, "Orphan fixture must not have an asset metadata row");
 
-    await owner.storage.from(bucket).remove([path]);
+    const { error: removeError } = await owner.storage.from(bucket).remove([path]);
+    assert.equal(removeError, null, `Owner should be able to remove an unregistered orphan: ${removeError?.message}`);
     const { data: remaining, error: remainingError } = await downloadObject(owner, path);
     assert.ok(remainingError || !remaining, "Owner should be able to remove an unregistered orphan object");
   } finally {
