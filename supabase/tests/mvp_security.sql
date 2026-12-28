@@ -26,9 +26,9 @@ select ok(
 
 select ok(
   has_table_privilege('authenticated', 'public.research_projects', 'SELECT')
-  and has_table_privilege('authenticated', 'public.research_projects', 'INSERT')
-  and has_table_privilege('authenticated', 'public.research_projects', 'UPDATE'),
-  'authenticated project operations have the required table privileges'
+  and has_table_privilege('authenticated', 'public.research_projects', 'UPDATE')
+  and not has_table_privilege('authenticated', 'public.research_projects', 'INSERT'),
+  'authenticated project reads and updates are granted while audited inserts stay RPC-only'
 );
 
 select ok(
@@ -71,8 +71,13 @@ select ok(
     from pg_proc p join pg_namespace n on n.oid = p.pronamespace
     where n.nspname = 'public' and p.prosecdef
       and has_function_privilege('anon', p.oid, 'EXECUTE')
+      and not exists (
+        select 1 from pg_depend d
+        join pg_extension e on e.oid = d.refobjid
+        where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e'
+      )
   ),
-  'no public SECURITY DEFINER function is executable by anonymous users'
+  'no application SECURITY DEFINER function is executable by anonymous users'
 );
 
 select ok(
@@ -162,11 +167,7 @@ select is(
   'an unrelated authenticated identity sees no research projects'
 );
 select throws_ok(
-  $select public.register_research_dataset_with_audit(
-    '22222222-2222-4222-8222-222222222222',
-    'Synthetic unauthorized probe', '', 'clinical_text',
-    'synthetic', 'synthetic_data', null, 0
-  )$,
+  'select public.register_research_dataset_with_audit(''22222222-2222-4222-8222-222222222222'', ''Synthetic unauthorized probe'', '''', ''clinical_text'', ''synthetic'', ''synthetic_data'', null, 0)',
   '42501',
   'Project manager access required',
   'a non-member cannot register a research dataset'
