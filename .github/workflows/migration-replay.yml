@@ -35,7 +35,8 @@ jobs:
         run: supabase init
 
       - name: Start disposable local Supabase stack
-        run: supabase start
+        timeout-minutes: 15
+        run: timeout 12m supabase start
 
       - name: Replay every migration from an empty local database
         run: supabase db reset --local
@@ -45,4 +46,5 @@ jobs:
 
       - name: Stop disposable local Supabase stack
         if: always()
-        run: supabase stop --no-backup
+        timeout-minutes: 3
+        run: timeout 120s supabase stop --no-backup || true
