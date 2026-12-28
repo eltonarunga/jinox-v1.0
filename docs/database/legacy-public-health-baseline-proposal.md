@@ -11,7 +11,7 @@ The migration chain has a clean-replay dependency on three legacy tables: `publi
 
 A minimal, reviewed baseline is preferable to restoring the old `supabase/schema.sql`. That deprecated file must remain a do-not-apply notice. The source does not establish the exact original table definitions, the provenance of any former rows, or whether any existing environment has already applied migrations 3 and 4.
 
-**Recommendation:** establish the target environment's migration history first. If a clean baseline is required, define only the fields used by current read paths and historical cleanup predicates. Enable RLS, grant no write privileges to application clients, and grant public read only after the data owner explicitly approves the underlying aggregate data for public release. Do not seed rows. Do not recreate `screenings` or the old anonymous insert policy.
+**Recommendation:** establish the target environment's migration history first. If a clean baseline is required, define only the fields used by current read paths and historical cleanup predicates. Enable RLS, grant no write privileges to application clients, and grant public read only after the data owner explicitly approves the underlying aggregate data for public release. The county and dataset-summary API routes now have an application-level fail-closed gate controlled by `JINOX_PUBLIC_AGGREGATE_READS_ENABLED`, which defaults to `false`; this does not replace RLS or least-privilege grants. Do not seed rows. Do not recreate `screenings` or the old anonymous insert policy.
 
 ## 1. Source-derived requirements
 
@@ -118,7 +118,7 @@ That approval must cover:
 - the meaning and permitted publication of dataset counts, modalities and license metadata;
 - correction, expiry and withdrawal procedures.
 
-If public release is not approved, do not grant anon SELECT. The API routes must then be redesigned to require an appropriate authenticated role or remain disabled with a clear 503 response. Do not use the service-role key to bypass RLS for these endpoints.
+If public release is not approved, do not grant anon SELECT and keep `JINOX_PUBLIC_AGGREGATE_READS_ENABLED=false`. The routes return 503 before querying Supabase. If release is later approved, first review source/provenance and rights, then explicitly enable RLS and narrowly grant SELECT to the approved roles; only then may the server-side flag be enabled. Do not use the service-role key to bypass RLS for these endpoints.
 
 Public read does not imply public write. No public or authenticated client insert/update/delete policies are proposed.
 
@@ -155,7 +155,11 @@ Use a disposable Supabase environment and synthetic records only.
 
 Do not count skipped integration tests as proof. The strict staging workflow must run with the required synthetic fixtures and fail when they are absent.
 
-## 6. Explicit non-goals
+## 6. Current fail-closed application control
+
+The three unauthenticated aggregate-read routes (`/api/counties`, `/api/environment/fluoride`, and `/api/dataset/summary`) check `JINOX_PUBLIC_AGGREGATE_READS_ENABLED` before making a Supabase request. Only the exact string `true` enables the read path. Missing, blank, false-like, or differently cased values keep the routes disabled with HTTP 503 and `Cache-Control: no-store`. The environment template sets the flag to `false`. This control prevents accidental API publication but does not authorize public release or replace database RLS/grants. A production enablement requires an explicit data-owner release decision and a separate database access review.
+
+## 7. Explicit non-goals
 
 - No schema migration is included in this proposal.
 - No hosted database or migration-history table was queried.
