@@ -39,6 +39,14 @@ Add the following as **environment secrets** in the repository's `jinox-staging`
 - `JINOX_TEST_VIEWER_TOKEN`
 - `JINOX_TEST_UNRELATED_TOKEN`
 
+### Gate A project ownership and PI-management fixtures
+
+- `JINOX_TEST_PI_MANAGEMENT_PROJECT_ID` — a synthetic project owned by the configured owner identity, with distinct owner, principal-investigator, researcher, reviewer, and viewer memberships.
+- `JINOX_TEST_PI_MANAGEMENT_DATASET_ID` — a synthetic dataset in that project for PI manager-permission tests.
+- `JINOX_TEST_OWNER_INVARIANT_PROJECT_ID` — a dedicated disposable project owned by the configured owner identity. The owner-invariant test remains disabled unless the separate `JINOX_TEST_OWNER_GUARD_ENABLED` environment variable is explicitly set to `1` after a reviewed safeguard migration is installed.
+
+The PI-management project and dataset IDs are required by strict mode. Confirm the owner and PI are different Auth users and verify every role membership before dispatch.
+
 ### Assignment and asset access fixtures
 
 - `JINOX_TEST_ASSIGNED_ITEM_ID`
