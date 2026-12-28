@@ -21,7 +21,7 @@ This plan supplements, but does not replace, [the canonical multi-user MVP readi
 | P0-C: safe asset intake | Critical | Private quarantine, server-side inspection, scanning, de-identification, and controlled promotion | P0-A and P0-B |
 | P0-D: audit and incident evidence | Critical | Critical mutations are attributable, append-only, privacy-safe, and operationally monitored | P0-B |
 | P1-A: collection and curation | High | Validated, traceable assets and records can be curated with explicit eligibility | P0-A through P0-D |
-| P1-B: workforce and annotation | High | Authorized tasks can be assigned, completed, independently reviewed, and adjudicated | P0-A, P0-B, P0-D |
+| P1-B: workforce and annotation | High | Authorized tasks can be assigned, completed, independently reviewed, and adjudicated | P0-A, P0-B, P0-C, P0-D, P1-A |
 | P1-C: quality and dataset delivery | High | Reproducible, permissioned, governed packages can be approved and delivered | P1-A and P1-B |
 | P2: model development operations | Later | Approved dataset versions can feed reproducible training/evaluation workflows | P1-C |
 | P3: advanced research | Gated | Foundation models, simulation, genomics, climate-health, and clinical research proceed only with separate evidence and approvals | Appropriate data, partners, funding, ethics, and independent validation |
@@ -116,6 +116,8 @@ Quarantine is private and inaccessible to ordinary project users. Unscanned, mal
 **Exit evidence:** synthetic end-to-end collection and curation tests, completeness reports with explicit denominators, traceable corrections, and release-blocking eligibility rules.
 
 ## 8. P1-B — Workforce, annotation, and independent QA
+
+**Dependency boundary:** P1-B implementation may use synthetic fixtures while P0-C and P1-A are incomplete. It must not accept real or production-intended assets, or move assets into annotation, until private quarantine/inspection/de-identification controls (P0-C) and collection/curation eligibility (P1-A) have passed their exit evidence. The phase-table dependencies are release prerequisites, not permission to bypass them for a live workflow.
 
 - Define permissioned roles and capabilities for project manager, annotator, reviewer, senior adjudicator, compliance/data steward, and administrator. Do not add role labels until each role has an explicit permission matrix and test cases.
 - Implement task creation, eligibility checks, assignment, reassignment, workload views, and revocation behavior.
