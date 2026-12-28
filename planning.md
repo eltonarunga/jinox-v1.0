@@ -1,12 +1,12 @@
 # JinoX AI — Product and engineering roadmap
 
 **Status:** Active working roadmap  
-**Last reviewed:** 2026-12-24  
+**Last reviewed:** 2026-12-28  
 **Product stage:** Early-stage AI data operations prototype
 
 ## 1. Product direction
 
-> **MVP release control:** The canonical multi-user release gates, acceptance checklist, evidence register, and session handoff protocol are maintained in [docs/release/multi-user-mvp-readiness.md](docs/release/multi-user-mvp-readiness.md). Coding agents must read it before planning work and update it only when verification evidence exists.
+> **MVP release control:** The canonical multi-user release gates, acceptance checklist, evidence register, and session handoff protocol are maintained in [docs/release/multi-user-mvp-readiness.md](docs/release/multi-user-mvp-readiness.md). The implementation sequence for closing security, workflow, and operational gaps is in the [product finalization execution plan](docs/release/product-finalization-execution-plan.md). Coding agents must read both before planning work and update status only when verification evidence exists.
 
 
 JinoX AI is an AI data operations platform and managed data services business, inspired by the data-centric operating model of companies such as Scale AI. It will help customers and research teams convert raw domain data into reliable, traceable datasets and model-ready assets.
@@ -59,12 +59,15 @@ The repository contains:
 
 The repository does not yet provide a complete:
 - Customer/organization onboarding and commercial project management system.
-- Secure multi-channel collection and production-grade file inspection pipeline.
+- Secure multi-channel collection, malware inspection, quarantine, and robust de-identification pipeline.
 - Dataset curation/remediation queue and complete lifecycle.
-- Workforce task orchestration and qualification system.
-- Independent annotation review, disagreement resolution, adjudication, and quality analytics.
-- Immutable dataset release, manifest, customer delivery, and controlled export process.
+- Workforce task orchestration, qualification, workload, and capacity-management system.
+- Independent QA operating model: reviewer assignment/capacity, sampling, disagreement resolution, adjudication, reference sets, and quality analytics (although a basic independent review-decision foundation exists).
+- Reproducible file/label dataset packaging, customer delivery, and controlled export process (although export architecture is documented and a metadata eligibility manifest exists).
+- Complete operational audit coverage and verified audit-write integrity; selected event foundations exist and JX-013 remains in progress.
 - Model training execution, experiment orchestration, model registry, or validated serving pipeline.
+
+The strict staging authorization workflow is manual and depends on a provisioned isolated staging project, reconciled schema, staging-only secrets, and synthetic fixtures. Until this is ready, integration verification is a hard blocker; ordinary CI completion or skipped tests cannot be treated as staging evidence.
 
 The current training page is preparation-only. The target model-development workflow is planned, not shipped.
 
@@ -81,7 +84,7 @@ The current training page is preparation-only. The target model-development work
 **Evidence:** PRs #39, #40, #41, and #42 merged.
 
 ### M1 — Secure platform and collection foundation
-**Status: In progress — dependency and source-level RLS hardening merged; remote staging verification remains outstanding**
+**Status: In progress — selected dependency and source-level authorization hardening merged; staging provisioning, schema reconciliation, and strict remote verification remain hard blockers**
 
 **Objective:** Make project onboarding, access, and data collection safe and dependable.
 
