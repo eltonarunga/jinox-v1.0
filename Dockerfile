@@ -2,8 +2,8 @@
 # JinoX AI — Production Multi-Stage Dockerfile
 # ==============================================================================
 
-# 1. Base image
-FROM node:20-alpine AS base
+# 1. Base image — keep aligned with package.json engines.node (>=22).
+FROM node:22-alpine AS base
 WORKDIR /app
 RUN apk add --no-cache libc6-compat
 
@@ -31,7 +31,7 @@ RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nextjs
 
 # Copy public assets & standalone bundle
-COPY --from=builder /app/public ./public 2>/dev/null || true
+COPY --from=builder /app/public ./public
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 
