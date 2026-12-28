@@ -1,6 +1,6 @@
 begin;
 
-select plan(18);
+select plan(19);
 
 select ok(
   (select count(*) = 22
@@ -91,6 +91,22 @@ select ok(
       )
   ),
   'all public SECURITY DEFINER functions pin their search_path'
+);
+
+select ok(
+  not exists (
+    select 1
+    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prosecdef
+      and pg_get_function_result(p.oid) <> 'trigger'
+      and not has_function_privilege('authenticated', p.oid, 'EXECUTE')
+      and not exists (
+        select 1 from pg_depend d
+        join pg_extension e on e.oid = d.refobjid
+        where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e'
+      )
+  ),
+  'authenticated users retain execute on application SECURITY DEFINER RPCs and RLS helpers'
 );
 
 select ok(
