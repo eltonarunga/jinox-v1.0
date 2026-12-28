@@ -81,7 +81,7 @@ export default function QualityWorkspacePage() {
         const dataset = item ? datasetById.get(item.dataset_id) : undefined;
         if (!item || !dataset || annotation.annotator_id === auth.user.id || seen.has(item.id)) continue;
         seen.add(item.id);
-        nextQueue.push({ dataset, item, annotation, asset: assetById.get(item.clinical_asset_id) });
+        nextQueue.push({ dataset, item, annotation, asset: item.clinical_asset_id ? assetById.get(item.clinical_asset_id) : undefined });
       }
       setQueue(nextQueue);
       setSelectedId((current) => nextQueue.some((entry) => entry.annotation.id === current) ? current : nextQueue[0]?.annotation.id ?? "");
