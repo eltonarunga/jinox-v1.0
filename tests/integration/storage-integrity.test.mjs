@@ -59,6 +59,23 @@ async function downloadObject(client, path) {
   return client.storage.from(bucket).download(path);
 }
 
+function isObjectNotFound(error) {
+  const status = Number(error?.status ?? error?.statusCode);
+  return status === 404 || /object not found/i.test(error?.message ?? "");
+}
+
+async function assertObjectAbsent(client, path) {
+  const { data, error } = await downloadObject(client, path);
+  if (error) {
+    assert.ok(
+      isObjectNotFound(error),
+      `Could not verify object absence; Storage returned a non-404 error: ${error.message}`,
+    );
+    return;
+  }
+  assert.equal(data, null, "Storage object must be absent");
+}
+
 async function sameBytes(left, right) {
   return Buffer.from(await left.arrayBuffer()).equals(Buffer.from(await right.arrayBuffer()));
 }
@@ -213,14 +230,13 @@ storageTest("owner can remove an unregistered orphan from their open synthetic c
 
     const { error: removeError } = await owner.storage.from(bucket).remove([path]);
     assert.equal(removeError, null, `Owner should be able to remove an unregistered orphan: ${removeError?.message}`);
-    const { data: remaining, error: remainingError } = await downloadObject(owner, path);
-    assert.ok(remainingError || !remaining, "Owner should be able to remove an unregistered orphan object");
+    await assertObjectAbsent(owner, path);
   } finally {
-    const { data: remaining, error: remainingError } = await downloadObject(owner, path);
-    if (!remainingError && remaining) {
-      const { error: cleanupError } = await owner.storage.from(bucket).remove([path]);
-      assert.equal(cleanupError, null, `Orphan cleanup failed: ${cleanupError?.message}`);
-    }
+    // Retry cleanup even when the verification request itself failed. A
+    // permission or network error must never be treated as proof of deletion.
+    const { error: cleanupError } = await owner.storage.from(bucket).remove([path]);
+    assert.equal(cleanupError, null, `Orphan cleanup failed: ${cleanupError?.message}`);
+    await assertObjectAbsent(owner, path);
   }
 });
 
