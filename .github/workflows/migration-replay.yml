@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: migration-replay-${{ github.ref }}
+  group: migration-replay-v2-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
