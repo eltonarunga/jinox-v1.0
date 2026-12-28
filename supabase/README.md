@@ -4,7 +4,7 @@
 
 The ordered SQL files in `supabase/migrations/` are the maintained database change history. Do not use `schema.sql` as a bootstrap or apply it to a project: it is a deprecated prototype snapshot, not a current schema dump, and contained a permissive anonymous insert policy.
 
-The repository does not claim that its committed migration history has been applied to any particular remote Supabase project. A clean local replay, a remote migration-history check, and role-based staging tests are separate validation steps.
+The repository does not claim that its committed migration history has been applied to every remote Supabase project. A clean local replay, a remote migration-history check, and role-based staging tests are separate validation steps.
 
 ## Safe change procedure
 
@@ -21,6 +21,8 @@ Use synthetic fixtures only. Do not place patient records, scans, genomic data, 
 
 ## Current verification status
 
-- Source migration review is in progress.
-- No remote Supabase database was inspected or modified as part of the repository refactor.
+- The staging project received the narrowly scoped `20261228140838_harden_postgres_public_default_privileges` migration. It removes automatic grants to `anon` and `authenticated` for objects created by the `postgres` role in `public`; object-specific API access must be granted explicitly.
+- This staging-only change does not establish that the full application migration chain replays cleanly, that strict authorization fixtures ran, or that the separate main project has been changed.
+- The main `jinox-ai` project was not modified as part of this staging hardening.
+- The migration inventory and baseline reconciliation remain prerequisites for a clean application-schema replay.
 - A passing application CI run does not prove that migrations replay successfully or that remote RLS policies are correct.
