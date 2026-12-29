@@ -18,15 +18,23 @@ begin
   end if;
 
   if old.role = 'admin'
-     and new.role is distinct from 'admin'
-     and not exists (
-       select 1
-       from public.profiles p
-       where p.role = 'admin'
-         and p.id <> old.id
-     ) then
-    raise exception 'The last administrator cannot be demoted'
-      using errcode = '42501';
+     and new.role is distinct from 'admin' then
+    -- Serialize demotions so two concurrent last-admin updates cannot both succeed.
+    perform pg_advisory_xact_lock(87231401);
+    perform 1
+      from public.profiles p
+      where p.role = 'admin'
+      for update;
+
+    if not exists (
+      select 1
+      from public.profiles p
+      where p.role = 'admin'
+        and p.id <> old.id
+    ) then
+      raise exception 'The last administrator cannot be demoted'
+        using errcode = '42501';
+    end if;
   end if;
 
   new.updated_at = now();

@@ -1,6 +1,6 @@
 begin;
 
-select plan(35);
+select plan(36);
 
 select ok(
   (select count(*) = 22
@@ -331,6 +331,18 @@ select ok(
     in pg_get_functiondef('public.protect_profile_role_changes()'::regprocedure)
   ) > 0,
   'the last administrator cannot demote themselves'
+);
+
+select ok(
+  position(
+    'pg_advisory_xact_lock'
+    in pg_get_functiondef('public.protect_profile_role_changes()'::regprocedure)
+  ) > 0
+  and position(
+    'for update'
+    in lower(pg_get_functiondef('public.protect_profile_role_changes()'::regprocedure))
+  ) > 0,
+  'admin demotions serialize before checking the remaining administrator count'
 );
 
 select ok(
