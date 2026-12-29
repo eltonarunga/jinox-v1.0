@@ -1,11 +1,21 @@
 name: Supabase Migration Replay
 
 on:
+  push:
+    branches: [feat/synthetic-data-closed-loop]
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - "scripts/ci/local-auth-identities.mjs"
+      - "scripts/ci/local-synthetic-closed-loop.mjs"
+      - ".github/workflows/migration-replay.yml"
   pull_request:
     branches: [main]
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/**"
+      - "scripts/ci/local-auth-identities.mjs"
+      - "scripts/ci/local-synthetic-closed-loop.mjs"
       - ".github/workflows/migration-replay.yml"
   workflow_dispatch:
 
@@ -13,12 +23,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: migration-replay-v3-${{ github.ref }}
+  group: migration-replay-v4-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   replay:
-    name: Clean Supabase migration replay and security assertions
+    name: Clean migration replay and disposable multi-identity Auth smoke test
     runs-on: ubuntu-latest
     timeout-minutes: 35
 
@@ -28,25 +38,62 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
       - name: Install pinned Supabase CLI
         run: npm install --global "supabase@3.8.0"
 
       - name: Initialize isolated local Supabase configuration
         run: |
-          supabase init
-          if [ -f supabase/config.toml ]; then
-            sed -i -E 's/^project_id[[:space:]]*=.*/project_id = "jinox-migration-replay"/' supabase/config.toml
-          elif [ -f supabase/config.jsonc ]; then
-            sed -i -E 's/("project_id"[[:space:]]*:[[:space:]]*)"[^"]*"/\1"jinox-migration-replay"/' supabase/config.jsonc
-          else
-            echo "Supabase CLI did not create a recognized config file"
-            exit 1
-          fi
-          grep -n "project_id" supabase/config.*
+          supabase init --force
+          rm -f supabase/config.jsonc supabase/config.json
+          cat > supabase/config.toml <<'EOF'
+          project_id = "jinox-migration-replay"
+
+          [api]
+          enabled = true
+          port = 54321
+          schemas = ["public", "graphql_public"]
+          extra_search_path = ["public", "extensions"]
+          max_rows = 1000
+
+          [db]
+          port = 54322
+          shadow_port = 54320
+          major_version = 17
+
+          [studio]
+          enabled = false
+
+          [analytics]
+          enabled = false
+
+          [auth]
+          enabled = true
+          site_url = "http://127.0.0.1:3000"
+          additional_redirect_urls = ["http://localhost:3000"]
+          jwt_expiry = 3600
+          enable_signup = true
+
+          [auth.email]
+          enable_signup = true
+          double_confirm_changes = true
+          enable_confirmations = false
+          EOF
+          test -f supabase/config.toml
+          test ! -f supabase/config.jsonc
+          grep -n "project_id" supabase/config.toml
 
       - name: Start disposable local Supabase stack
         timeout-minutes: 15
-        run: timeout 12m supabase start --exclude studio,edge-runtime,logflare,vector
+        run: timeout 12m supabase start --exclude studio,edge-runtime,logflare,vector,realtime
 
       - name: Replay every migration from an empty local database
         run: supabase db reset --local
@@ -54,3 +101,43 @@ jobs:
       - name: Run database security regression tests
         run: supabase test db --local
 
+      - name: Export local-only Supabase credentials to job environment
+        run: |
+          supabase status -o env > /tmp/supabase-status.env
+          python3 - <<'PY'
+          import os
+          import pathlib
+
+          wanted = {"API_URL", "ANON_KEY", "SERVICE_ROLE_KEY", "DB_URL"}
+          exported = {}
+          for line in pathlib.Path("/tmp/supabase-status.env").read_text().splitlines():
+              if "=" not in line:
+                  continue
+              key, value = line.split("=", 1)
+              value = value.strip()
+              if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                  value = value[1:-1]
+              if key in wanted:
+                  exported[key] = value
+
+          missing = sorted(wanted - set(exported))
+          if missing:
+              raise SystemExit(f"supabase status did not export: {', '.join(missing)}")
+          if not exported["API_URL"].startswith(("http://", "https://")):
+              raise SystemExit("API_URL is not an HTTP URL after unquoting")
+
+          with pathlib.Path(os.environ["GITHUB_ENV"]).open("a", encoding="utf-8") as handle:
+              for key in ("API_URL", "ANON_KEY", "SERVICE_ROLE_KEY", "DB_URL"):
+                  handle.write(f"{key}={exported[key]}\n")
+          pathlib.Path("/tmp/supabase-status.env").unlink()
+          PY
+
+      - name: Verify three distinct synthetic Auth identities
+        run: node scripts/ci/local-auth-identities.mjs
+
+      - name: Run disposable multi-user synthetic closed-loop acceptance
+        run: node scripts/ci/local-synthetic-closed-loop.mjs
+
+      - name: Stop disposable local Supabase stack
+        if: always()
+        run: supabase stop --no-backup

@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type Dataset = { id: string; name: string; project_id: string; modality: string };
-type Item = { id: string; dataset_id: string; clinical_asset_id: string; status: string; assigned_to: string | null; created_at: string };
+type Item = { id: string; dataset_id: string; clinical_asset_id: string | null; source_kind: string; structured_payload: Record<string, string> | null; status: string; assigned_to: string | null; created_at: string };
 type Member = { project_id: string; user_id: string; role: "owner" | "principal_investigator" | "researcher" | "reviewer" | "viewer" };
 type Annotation = { id: string; dataset_item_id: string; annotator_id: string; labels: Record<string, unknown>; notes: string; status: string; revision: number; updated_at: string };
 type Asset = { id: string; original_filename: string; modality: string; content_type: string; storage_path: string; status: string };
@@ -47,7 +47,7 @@ export default function QualityWorkspacePage() {
       const projectIds = [...new Set(datasets.map((dataset) => dataset.project_id))];
       const [memberResult, itemResult] = await Promise.all([
         supabase.from("research_project_members").select("project_id,user_id,role").in("project_id", projectIds),
-        supabase.from("dataset_items").select("id,dataset_id,clinical_asset_id,status,assigned_to,created_at")
+        supabase.from("dataset_items").select("id,dataset_id,clinical_asset_id,source_kind,structured_payload,status,assigned_to,created_at")
           .in("dataset_id", datasets.map((dataset) => dataset.id)).eq("status", "submitted").order("created_at", { ascending: true }),
       ]);
       if (memberResult.error || itemResult.error) throw new Error("Could not load the permitted review queue.");
@@ -62,10 +62,10 @@ export default function QualityWorkspacePage() {
       if (!reviewableItems.length) { setQueue([]); setSelectedId(""); return; }
 
       const itemIds = reviewableItems.map((item) => item.id);
-      const assetIds = [...new Set(reviewableItems.map((item) => item.clinical_asset_id))];
+      const assetIds = [...new Set(reviewableItems.map((item) => item.clinical_asset_id).filter((id): id is string => Boolean(id)))];
       const [annotationResult, assetResult] = await Promise.all([
         supabase.from("dataset_annotations").select("id,dataset_item_id,annotator_id,labels,notes,status,revision,updated_at")
-          .in("dataset_item_id", itemIds).eq("status", "submitted").order("updated_at", { ascending: false }),
+          .in("dataset_item_id", itemIds).order("revision", { ascending: false }).order("updated_at", { ascending: false }),
         supabase.from("clinical_assets").select("id,original_filename,modality,content_type,storage_path,status").in("id", assetIds),
       ]);
       if (annotationResult.error || assetResult.error) throw new Error("Could not load submitted annotations or their authorized source metadata.");
@@ -79,9 +79,13 @@ export default function QualityWorkspacePage() {
       for (const annotation of annotations) {
         const item = itemById.get(annotation.dataset_item_id);
         const dataset = item ? datasetById.get(item.dataset_id) : undefined;
-        if (!item || !dataset || annotation.annotator_id === auth.user.id || seen.has(item.id)) continue;
+        if (!item || !dataset || item.assigned_to !== annotation.annotator_id || seen.has(item.id)) continue;
+        // The first revision for the current assignee is authoritative. Mark it
+        // seen even when it is a draft so an older submitted revision cannot
+        // re-enter the independent-review queue.
         seen.add(item.id);
-        nextQueue.push({ dataset, item, annotation, asset: assetById.get(item.clinical_asset_id) });
+        if (annotation.status !== "submitted" || annotation.annotator_id === auth.user.id) continue;
+        nextQueue.push({ dataset, item, annotation, asset: item.clinical_asset_id ? assetById.get(item.clinical_asset_id) : undefined });
       }
       setQueue(nextQueue);
       setSelectedId((current) => nextQueue.some((entry) => entry.annotation.id === current) ? current : nextQueue[0]?.annotation.id ?? "");
@@ -158,16 +162,16 @@ export default function QualityWorkspacePage() {
             <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="jx-eyebrow">PENDING DECISIONS</p><h2 className="mt-1 font-semibold text-[#18212b]">Review queue</h2></div><span className="text-xs text-neutral-500">{visibleQueue.length} shown</span></div>
             <label className="mt-4 block text-sm font-medium">Filter by dataset<select className={field} value={filter} onChange={(event) => { const nextFilter = event.target.value; setFilter(nextFilter); const nextVisible = queue.filter((entry) => nextFilter === "all" || entry.dataset.id === nextFilter); setSelectedId(nextVisible[0]?.annotation.id ?? ""); }}><option value="all">All datasets</option>{datasetOptions.map((dataset) => <option key={dataset.id} value={dataset.id}>{dataset.name}</option>)}</select></label>
             <ul className="mt-4 max-h-[65vh] space-y-2 overflow-y-auto pr-1">
-              {visibleQueue.map((entry) => <li key={entry.annotation.id}><button type="button" onClick={() => setSelectedId(entry.annotation.id)} aria-current={selectedId === entry.annotation.id ? "true" : undefined} className={`w-full rounded-lg border p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#527887] ${selectedId === entry.annotation.id ? "border-[#315f70] bg-[#edf4f5] ring-1 ring-[#315f70]/10" : "border-[#dce3e8] hover:bg-[#f7f9fa]"}`}><span className="block truncate text-sm font-semibold">{entry.asset?.original_filename ?? "Authorized source item"}</span><span className="mt-1 block text-xs text-neutral-500">{entry.dataset.name} · Revision {entry.annotation.revision}</span><span className="mt-1 block text-[11px] text-neutral-500">Submitted {new Date(entry.annotation.updated_at).toLocaleString()}</span></button></li>)}
+              {visibleQueue.map((entry) => <li key={entry.annotation.id}><button type="button" onClick={() => setSelectedId(entry.annotation.id)} aria-current={selectedId === entry.annotation.id ? "true" : undefined} className={`w-full rounded-lg border p-3 text-left transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#527887] ${selectedId === entry.annotation.id ? "border-[#315f70] bg-[#edf4f5] ring-1 ring-[#315f70]/10" : "border-[#dce3e8] hover:bg-[#f7f9fa]"}`}><span className="block truncate text-sm font-semibold">{entry.item.source_kind === "synthetic_structured" ? entry.item.structured_payload?.record_code ?? "Synthetic record" : entry.asset?.original_filename ?? "Authorized source item"}</span><span className="mt-1 block text-xs text-neutral-500">{entry.dataset.name} · Revision {entry.annotation.revision}</span><span className="mt-1 block text-[11px] text-neutral-500">Submitted {new Date(entry.annotation.updated_at).toLocaleString()}</span></button></li>)}
             </ul>
             {!visibleQueue.length && <div className="jx-empty mt-4"><p className="text-sm font-semibold text-[#18212b]">{queue.length ? "No matching submissions" : "No submissions awaiting review"}</p><p className="mt-2 text-sm leading-6 text-neutral-600">{queue.length ? "No submitted work matches this dataset filter. Choose another dataset or clear the filter." : "Submitted annotations from other project members will appear here when they are ready for independent review."}</p></div>}
           </aside>
 
           <section className="jx-panel min-w-0 p-5 sm:p-6">
             {!selected || !selectedIsVisible ? <div className="grid min-h-72 place-items-center text-center"><div><h2 className="font-semibold">Select submitted work</h2><p className="mt-2 max-w-md text-sm text-neutral-500">Only work from another annotator in a project where you have review permission appears here.</p></div></div> : <div className="space-y-5">
-              <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs uppercase tracking-wide text-neutral-500">Submitted annotation · Revision {selected.annotation.revision}</p><h2 className="mt-1 break-words text-lg font-semibold">{selected.asset?.original_filename ?? "Source item"}</h2><p className="mt-1 text-sm text-neutral-500">{selected.dataset.name} · {pretty(selected.asset?.modality ?? selected.dataset.modality)}</p></div><span className="jx-status">Submitted</span></div>
-              {previewUrl && selected.asset?.content_type?.startsWith("image/") ? <div className="relative h-[min(62vh,620px)] min-h-[300px] overflow-hidden rounded-lg border border-[#dce3e8] bg-[#f4f7f8] p-2"><Image src={previewUrl} alt="Authorized source asset for annotation review" fill unoptimized sizes="(max-width: 1280px) 100vw, 60vw" className="object-contain" /></div> : <div className="rounded-lg border border-dashed border-neutral-200 bg-neutral-50 p-5 text-sm text-neutral-600">{previewUrl ? <a href={previewUrl} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">Open authorized source file preview</a> : "Source preview is unavailable. Confirm your project access and file modality."}</div>}
-              <p className="text-xs leading-5 text-[#71808a]">SOURCE EVIDENCE · Private preview link expires after five minutes. Do not download or redistribute source data outside approved project workflows.</p>
+              <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs uppercase tracking-wide text-neutral-500">Submitted annotation · Revision {selected.annotation.revision}</p><h2 className="mt-1 break-words text-lg font-semibold">{selected.item.source_kind === "synthetic_structured" ? selected.item.structured_payload?.record_code ?? "Synthetic record" : selected.asset?.original_filename ?? "Source item"}</h2><p className="mt-1 text-sm text-neutral-500">{selected.dataset.name} · {pretty(selected.asset?.modality ?? selected.dataset.modality)}</p></div><span className="jx-status">Submitted</span></div>
+              {selected.item.source_kind === "synthetic_structured" ? <div className="rounded-lg border border-dashed border-neutral-200 bg-neutral-50 p-5"><p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Synthetic source payload</p><dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3"><div><dt className="text-xs text-neutral-500">Record code</dt><dd className="mt-1 font-mono">{selected.item.structured_payload?.record_code}</dd></div><div><dt className="text-xs text-neutral-500">Category</dt><dd className="mt-1">{pretty(selected.item.structured_payload?.category ?? "other")}</dd></div><div><dt className="text-xs text-neutral-500">Scenario</dt><dd className="mt-1 font-mono">{selected.item.structured_payload?.scenario_code}</dd></div></dl><p className="mt-3 text-xs text-neutral-500">Synthetic metadata only. This is not a patient record or a clinical conclusion.</p></div> : previewUrl && selected.asset?.content_type?.startsWith("image/") ? <div className="relative h-[min(62vh,620px)] min-h-[300px] overflow-hidden rounded-lg border border-[#dce3e8] bg-[#f4f7f8] p-2"><Image src={previewUrl} alt="Authorized source asset for annotation review" fill unoptimized sizes="(max-width: 1280px) 100vw, 60vw" className="object-contain" /></div> : <div className="rounded-lg border border-dashed border-neutral-200 bg-neutral-50 p-5 text-sm text-neutral-600">{previewUrl ? <a href={previewUrl} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">Open authorized source file preview</a> : "Source preview is unavailable. Confirm your project access and file modality."}</div>}
+              {selected.item.source_kind === "clinical_asset" && <p className="text-xs leading-5 text-[#71808a]">SOURCE EVIDENCE · Private preview link expires after five minutes. Do not download or redistribute source data outside approved project workflows.</p>}
               <div className="jx-panel p-4"><p className="jx-eyebrow">ANNOTATOR SUBMISSION</p><p className="mt-2 text-sm font-semibold">{String(selected.annotation.labels.label ?? "No primary label")}</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-neutral-700">{String(selected.annotation.labels.finding ?? "No structured finding recorded.")}</p>{selected.annotation.notes && <p className="mt-3 whitespace-pre-wrap border-t border-neutral-100 pt-3 text-sm text-neutral-600">{selected.annotation.notes}</p>}<p className="mt-3 text-xs text-neutral-500">Annotator ID: {selected.annotation.annotator_id}</p></div>
               <form className="space-y-4 border-t border-neutral-100 pt-5" onSubmit={(event) => { event.preventDefault(); void recordDecision(); }}>
                 <div><p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Independent quality decision</p><h3 className="mt-1 text-base font-semibold">Review this annotation</h3></div>

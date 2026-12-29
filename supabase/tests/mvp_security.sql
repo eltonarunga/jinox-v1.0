@@ -1,6 +1,6 @@
 begin;
 
-select plan(19);
+select plan(31);
 
 select ok(
   (select count(*) = 22
@@ -164,7 +164,8 @@ select ok(
 );
 
 select ok(
-  has_table_privilege('authenticated', 'public.dataset_items', 'UPDATE')
+  has_column_privilege('authenticated', 'public.dataset_items', 'assigned_to', 'UPDATE')
+  and has_column_privilege('authenticated', 'public.dataset_items', 'status', 'UPDATE')
   and has_table_privilege('authenticated', 'public.dataset_annotations', 'UPDATE'),
   'annotation assignment and draft update table privileges are present'
 );
@@ -189,6 +190,140 @@ select throws_ok(
   'a non-member cannot register a research dataset'
 );
 reset role;
+
+
+select ok(
+  exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'dataset_items'
+      and column_name = 'clinical_asset_id' and is_nullable = 'YES'
+  ) and exists (
+    select 1 from information_schema.columns
+    where table_schema = 'public' and table_name = 'dataset_items'
+      and column_name = 'source_kind' and is_nullable = 'NO'
+  ),
+  'dataset items support a required source kind and nullable clinical asset reference'
+);
+
+select ok(
+  exists (
+    select 1 from pg_constraint c
+    join pg_class t on t.oid = c.conrelid
+    join pg_namespace n on n.oid = t.relnamespace
+    where n.nspname = 'public' and t.relname = 'dataset_items'
+      and c.conname = 'dataset_items_source_payload_check'
+  ),
+  'dataset item source payload constraint enforces clinical or synthetic record shape'
+);
+
+select ok(
+  exists (
+    select 1 from pg_indexes
+    where schemaname = 'public' and indexname = 'dataset_items_synthetic_record_code_uidx'
+  ),
+  'synthetic record codes are unique within a dataset'
+);
+
+select ok(
+  has_function_privilege('authenticated', 'public.create_synthetic_dataset_item(uuid,text,text,text)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.create_synthetic_dataset_item(uuid,text,text,text)', 'EXECUTE')
+  and exists (
+    select 1 from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.proname = 'create_synthetic_dataset_item'
+      and p.prosecdef
+      and exists (select 1 from unnest(coalesce(p.proconfig, array[]::text[])) cfg where cfg like 'search_path=%')
+  ),
+  'synthetic record creation is an authenticated SECURITY DEFINER RPC with a pinned search_path'
+);
+
+select ok(
+  has_function_privilege('authenticated', 'public.curate_dataset_item(uuid,text,text)', 'EXECUTE')
+  and has_function_privilege('authenticated', 'public.create_dataset_release(uuid)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.curate_dataset_item(uuid,text,text)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.create_dataset_release(uuid)', 'EXECUTE'),
+  'curation and dataset release RPCs are authenticated-only'
+);
+
+select ok(
+  (select relrowsecurity from pg_class where oid = 'public.dataset_item_curation_events'::regclass)
+  and (select relrowsecurity from pg_class where oid = 'public.dataset_releases'::regclass)
+  and has_table_privilege('authenticated', 'public.dataset_item_curation_events', 'SELECT')
+  and has_table_privilege('authenticated', 'public.dataset_releases', 'SELECT')
+  and not has_table_privilege('authenticated', 'public.dataset_item_curation_events', 'INSERT')
+  and not has_table_privilege('authenticated', 'public.dataset_releases', 'INSERT'),
+  'curation history and immutable release manifests are RLS-protected and read-only to clients'
+);
+
+select ok(
+  position(
+    'order by a.revision desc, a.created_at desc, a.id desc'
+    in pg_get_functiondef('public.curate_dataset_item(uuid,text,text)'::regprocedure)
+  ) > 0
+  and position(
+    'a.annotator_id = v_item.assigned_to'
+    in pg_get_functiondef('public.curate_dataset_item(uuid,text,text)'::regprocedure)
+  ) > 0,
+  'curation selects the latest revision for the currently assigned researcher'
+);
+
+select ok(
+  position(
+    'order by an.revision desc, an.created_at desc, an.id desc'
+    in pg_get_functiondef('public.create_dataset_release(uuid)'::regprocedure)
+  ) > 0
+  and position(
+    'an.annotator_id = i.assigned_to'
+    in pg_get_functiondef('public.create_dataset_release(uuid)'::regprocedure)
+  ) > 0,
+  'release selects the latest revision for the currently assigned researcher'
+);
+
+select ok(
+  position(
+    'dataset_items.status'
+    in pg_get_expr(
+      (select polwithcheck from pg_policy where polname = 'managers assign items and researchers update own status'),
+      'public.dataset_items'::regclass
+    )
+  ) > 0
+  and position(
+    'd.status'
+    in pg_get_expr(
+      (select polwithcheck from pg_policy where polname = 'managers assign items and researchers update own status'),
+      'public.dataset_items'::regclass
+    )
+  ) = 0,
+  'researcher item updates check dataset item status rather than dataset status'
+);
+
+select ok(
+  has_column_privilege('authenticated', 'public.dataset_items', 'assigned_to', 'UPDATE')
+  and has_column_privilege('authenticated', 'public.dataset_items', 'status', 'UPDATE')
+  and not has_column_privilege('authenticated', 'public.dataset_items', 'source_kind', 'UPDATE')
+  and not has_column_privilege('authenticated', 'public.dataset_items', 'structured_payload', 'UPDATE')
+  and not has_column_privilege('authenticated', 'public.dataset_items', 'clinical_asset_id', 'UPDATE'),
+  'authenticated clients can update assignment and status only'
+);
+
+select ok(
+  not has_table_privilege('authenticated', 'public.dataset_items', 'TRUNCATE')
+  and not has_table_privilege('authenticated', 'public.research_audit_logs', 'TRUNCATE')
+  and not has_table_privilege('anon', 'public.dataset_items', 'TRUNCATE'),
+  'anonymous and authenticated roles cannot truncate application tables'
+);
+
+select ok(
+  position(
+    'extensions.digest'
+    in pg_get_functiondef('public.create_dataset_release(uuid)'::regprocedure)
+  ) > 0
+  and position(
+    'public.digest'
+    in pg_get_functiondef('public.create_dataset_release(uuid)'::regprocedure)
+  ) = 0,
+  'dataset release checksums call pgcrypto digest in the extensions schema'
+);
 
 select * from finish();
 

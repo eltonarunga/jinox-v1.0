@@ -8,8 +8,9 @@ const workspaces = [
 ];
 
 const operations = [
-  { title: "Annotation tasks", description: "Foundational assignment and annotation records; orchestration is incomplete.", href: "/annotate", mark: "A" },
-  { title: "Quality assurance", description: "Review workflow foundations; independent QA operations are incomplete.", href: "/quality", mark: "Q" },
+  { title: "Annotation tasks", description: "Assign synthetic structured records and capture versioned research labels.", href: "/annotate", mark: "A" },
+  { title: "Quality assurance", description: "Independently review submissions and record append-only decisions.", href: "/quality", mark: "Q" },
+  { title: "Curation & releases", description: "Apply inclusion decisions and export immutable synthetic dataset manifests.", href: "/releases", mark: "R" },
 ];
 
 const researchTools = [
@@ -20,11 +21,11 @@ const researchTools = [
 ];
 
 const lifecycle = [
-  { step: "01", title: "Collect", detail: "Synthetic metadata and structured observations; files disabled", state: "Metadata only", href: "/data", action: "Open intake" },
+  { step: "01", title: "Collect", detail: "Synthetic structured records; clinical file intake remains disabled", state: "Synthetic metadata", href: "/data", action: "Open intake" },
   { step: "02", title: "Curate", detail: "Dataset metadata and item foundations", state: "Foundations", href: "/datasets", action: "Open datasets" },
-  { step: "03", title: "Annotate", detail: "Annotation records; task orchestration is incomplete", state: "Foundations", href: "/annotate", action: "Open tasks" },
-  { step: "04", title: "Review", detail: "Review decisions; independent QA operations are incomplete", state: "Foundations", href: "/quality", action: "Open QA" },
-  { step: "05", title: "Deliver", detail: "Controlled dataset packaging and exports", state: "In development", href: "/datasets", action: "View datasets" },
+  { step: "03", title: "Annotate", detail: "Assigned tasks, revisioned labels and submissions", state: "Operational for synthetic records", href: "/annotate", action: "Open tasks" },
+  { step: "04", title: "Review", detail: "Independent reviewer decisions and separation checks", state: "Operational for synthetic records", href: "/quality", action: "Open QA" },
+  { step: "05", title: "Deliver", detail: "Immutable metadata manifests and JSON export for synthetic datasets", state: "Operational for synthetic records", href: "/datasets", action: "View datasets" },
   { step: "06", title: "Develop", detail: "Model preparation only; no training execution", state: "Preparation only", href: "/training", action: "Open preparation" },
 ];
 
