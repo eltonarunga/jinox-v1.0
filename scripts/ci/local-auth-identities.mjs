@@ -41,7 +41,7 @@ try {
   }
 
   assert.equal(new Set(created).size, roles.length, "Role fixtures must use distinct Auth identities");
-  process.stdout.write("PASS: isolated local Auth created and authenticated three distinct synthetic role identities.\n");
+  process.stdout.write("PASS: isolated local Auth created and authenticated three distinct synthetic identities. This smoke test validates identity isolation only, not project-role authorization.\n");
 } finally {
   for (const userId of created) {
     const { error } = await admin.auth.admin.deleteUser(userId);
