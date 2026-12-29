@@ -40,6 +40,23 @@ test("rejects mismatched or empty content and never promotes files", () => {
   assert.equal(jpeg.detectedKind, "jpeg");
 });
 
+test("incomplete PNG or TIFF signatures are unrecognized", () => {
+  assert.equal(detectFileKind(bytesFrom([0x89, 0x50, 0x4e, 0x47, 0x00, 0x00, 0x00, 0x00])), null);
+  assert.equal(detectFileKind(bytesFrom([0x49, 0x49, 0x00, 0x00])), null);
+  assert.equal(detectFileKind(bytesFrom([0x49, 0x49, 0x2a, 0x00])), "tiff");
+});
+
+test("unrecognized content is rejected regardless of declared extension", () => {
+  const unknown = inspectUploadBytes({
+    bytes: bytesFrom([0x00, 0x01, 0x02, 0x03, 0x04]),
+    declaredExtension: ".bin",
+    maxBytes: 1024,
+  });
+  assert.equal(unknown.decision, "reject");
+  assert.ok(unknown.reasons.includes("unrecognized_content_signature"));
+  assert.ok(unknown.reasons.includes("unsupported_declared_extension"));
+});
+
 test("archives stay rejected until isolated inspection exists", () => {
   const zip = inspectUploadBytes({
     bytes: bytesFrom([0x50, 0x4b, 0x03, 0x04, 0x00]),

@@ -8,7 +8,8 @@ This document describes the first server-side inspection contract. It does not c
 ## Current boundary
 
 - Browser extension and MIME checks remain advisory.
-- `lib/intake/file-inspection.ts` checks size and content signatures for supported synthetic fixtures.
+- `lib/intake/file-inspection.ts` checks size, declared extension, and complete content signatures for supported synthetic fixtures.
+- Unrecognized signatures and unsupported extensions are rejected.
 - A successful signature check returns `quarantine`, never `promote`.
 - Archives and PDF files are rejected until isolated inspection exists.
 - Malware scanning stays disabled unless `JINOX_MALWARE_SCAN_ENABLED=true` and `JINOX_MALWARE_SCAN_URL` are both set.
