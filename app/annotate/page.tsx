@@ -5,6 +5,7 @@ import { PrototypeDataNotice } from "@/components/prototype-data-notice";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { assetPreviewPath } from "@/lib/storage/asset-preview";
 
 type Dataset = { id: string; name: string; modality: string; project_id: string; status: string; source_type: string; consent_basis: string };
 type Asset = { id: string; case_id: string; modality: string; original_filename: string; storage_path: string; status: string; uploaded_at: string };
@@ -32,7 +33,7 @@ export default function AnnotatePage() {
   const [members, setMembers] = useState<Member[]>([]);
   const [annotations, setAnnotations] = useState<Annotation[]>([]);
   const [selectedItemId, setSelectedItemId] = useState("");
-  const [signedUrl, setSignedUrl] = useState("");
+  const [previewUrl, setPreviewUrl] = useState("");
   const [labelValue, setLabelValue] = useState("unreviewed");
   const [finding, setFinding] = useState("");
   const [notes, setNotes] = useState("");
@@ -132,16 +133,8 @@ export default function AnnotatePage() {
   };
 
   useEffect(() => {
-    let active = true;
-    async function loadPreview() {
-      setSignedUrl("");
-      if (!supabase || !selectedAsset?.storage_path) return;
-      const { data, error: urlError } = await supabase.storage.from("jinox-clinical-assets").createSignedUrl(selectedAsset.storage_path, 300);
-      if (active && !urlError && data?.signedUrl) setSignedUrl(data.signedUrl);
-    }
-    void loadPreview();
-    return () => { active = false; };
-  }, [supabase, selectedAsset?.storage_path]);
+    setPreviewUrl(selectedAsset?.id ? assetPreviewPath(selectedAsset.id) : "");
+  }, [selectedAsset?.id]);
 
   useEffect(() => {
     setLabelValue(typeof annotationForEditing?.labels?.label === "string" ? annotationForEditing.labels.label : "unreviewed");
@@ -339,8 +332,8 @@ export default function AnnotatePage() {
                   {selectedItem.status !== "queued" && <p className="mt-1 text-xs text-neutral-500">Assignment is locked after work begins. A separately audited reassignment workflow is not yet available.</p>}
                 </div>}
 
-                {selectedItem.source_kind === "synthetic_structured" ? <div className="rounded-lg border border-dashed border-neutral-200 bg-neutral-50 p-5"><p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Synthetic source payload</p><dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3"><div><dt className="text-xs text-neutral-500">Record code</dt><dd className="mt-1 font-mono">{selectedItem.structured_payload?.record_code}</dd></div><div><dt className="text-xs text-neutral-500">Category</dt><dd className="mt-1">{label(selectedItem.structured_payload?.category ?? "other")}</dd></div><div><dt className="text-xs text-neutral-500">Scenario</dt><dd className="mt-1 font-mono">{selectedItem.structured_payload?.scenario_code}</dd></div></dl><p className="mt-3 text-xs text-neutral-500">This record contains controlled synthetic metadata only; it is not a patient record or clinical conclusion.</p></div> : signedUrl ? <div className="relative mt-2 h-[min(65vh,680px)] min-h-[320px] overflow-hidden rounded-lg border border-[#dce3e8] bg-[#f4f7f8] p-2"><Image src={signedUrl} alt="Authorized private source asset preview" fill unoptimized sizes="(max-width: 1280px) 100vw, 60vw" className="object-contain" /></div> : <div className="jx-empty flex min-h-48 items-center justify-center p-6 text-sm text-neutral-500">Preview is unavailable for this file type or your role cannot access its private object.</div>}
-                {selectedItem.source_kind === "clinical_asset" && <p className="text-xs leading-5 text-[#71808a]">SOURCE EVIDENCE · Signed preview URLs expire after five minutes. The source file remains private.</p>}
+                {selectedItem.source_kind === "synthetic_structured" ? <div className="rounded-lg border border-dashed border-neutral-200 bg-neutral-50 p-5"><p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Synthetic source payload</p><dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3"><div><dt className="text-xs text-neutral-500">Record code</dt><dd className="mt-1 font-mono">{selectedItem.structured_payload?.record_code}</dd></div><div><dt className="text-xs text-neutral-500">Category</dt><dd className="mt-1">{label(selectedItem.structured_payload?.category ?? "other")}</dd></div><div><dt className="text-xs text-neutral-500">Scenario</dt><dd className="mt-1 font-mono">{selectedItem.structured_payload?.scenario_code}</dd></div></dl><p className="mt-3 text-xs text-neutral-500">This record contains controlled synthetic metadata only; it is not a patient record or clinical conclusion.</p></div> : previewUrl ? <div className="relative mt-2 h-[min(65vh,680px)] min-h-[320px] overflow-hidden rounded-lg border border-[#dce3e8] bg-[#f4f7f8] p-2"><Image src={previewUrl} alt="Authorized private source asset preview" fill unoptimized sizes="(max-width: 1280px) 100vw, 60vw" className="object-contain" /></div> : <div className="jx-empty flex min-h-48 items-center justify-center p-6 text-sm text-neutral-500">Preview is unavailable for this file type or your role cannot access its private object.</div>}
+                {selectedItem.source_kind === "clinical_asset" && <p className="text-xs leading-5 text-[#71808a]">SOURCE EVIDENCE · Previews are re-authorized on every request. The source file remains private.</p>}
 
                 {canAnnotate ? <form className="space-y-4 border-t border-neutral-100 pt-5" onSubmit={(event) => { event.preventDefault(); void saveAnnotation(false); }}>
                   <div><p className="text-xs font-bold uppercase tracking-wider text-neutral-500">Annotation schema · oral-health-v1</p><h2 className="mt-1 text-lg font-semibold">Annotate assigned item</h2><p className="mt-1 text-sm text-neutral-500">Record a research label and uncertainty; this is not an automated clinical conclusion.</p></div>

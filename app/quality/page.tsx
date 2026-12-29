@@ -4,6 +4,7 @@ import Image from "next/image";
 import { PrototypeDataNotice } from "@/components/prototype-data-notice";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { assetPreviewPath } from "@/lib/storage/asset-preview";
 
 type Dataset = { id: string; name: string; project_id: string; modality: string };
 type Item = { id: string; dataset_id: string; clinical_asset_id: string | null; source_kind: string; structured_payload: Record<string, string> | null; status: string; assigned_to: string | null; created_at: string };
@@ -101,16 +102,8 @@ export default function QualityWorkspacePage() {
 
   const selected = queue.find((entry) => entry.annotation.id === selectedId);
   useEffect(() => {
-    let active = true;
-    async function preview() {
-      setPreviewUrl("");
-      if (!supabase || !selected?.asset?.storage_path) return;
-      const { data, error: previewError } = await supabase.storage.from("jinox-clinical-assets").createSignedUrl(selected.asset.storage_path, 300);
-      if (active && !previewError && data?.signedUrl) setPreviewUrl(data.signedUrl);
-    }
-    void preview();
-    return () => { active = false; };
-  }, [supabase, selected?.asset?.storage_path]);
+    setPreviewUrl(selected?.asset?.id ? assetPreviewPath(selected.asset.id) : "");
+  }, [selected?.asset?.id]);
 
   const visibleQueue = queue.filter((entry) => filter === "all" || entry.dataset.id === filter);
   const selectedIsVisible = selected && visibleQueue.some((entry) => entry.annotation.id === selected.annotation.id);
@@ -171,7 +164,7 @@ export default function QualityWorkspacePage() {
             {!selected || !selectedIsVisible ? <div className="grid min-h-72 place-items-center text-center"><div><h2 className="font-semibold">Select submitted work</h2><p className="mt-2 max-w-md text-sm text-neutral-500">Only work from another annotator in a project where you have review permission appears here.</p></div></div> : <div className="space-y-5">
               <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs uppercase tracking-wide text-neutral-500">Submitted annotation · Revision {selected.annotation.revision}</p><h2 className="mt-1 break-words text-lg font-semibold">{selected.item.source_kind === "synthetic_structured" ? selected.item.structured_payload?.record_code ?? "Synthetic record" : selected.asset?.original_filename ?? "Source item"}</h2><p className="mt-1 text-sm text-neutral-500">{selected.dataset.name} · {pretty(selected.asset?.modality ?? selected.dataset.modality)}</p></div><span className="jx-status">Submitted</span></div>
               {selected.item.source_kind === "synthetic_structured" ? <div className="rounded-lg border border-dashed border-neutral-200 bg-neutral-50 p-5"><p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Synthetic source payload</p><dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3"><div><dt className="text-xs text-neutral-500">Record code</dt><dd className="mt-1 font-mono">{selected.item.structured_payload?.record_code}</dd></div><div><dt className="text-xs text-neutral-500">Category</dt><dd className="mt-1">{pretty(selected.item.structured_payload?.category ?? "other")}</dd></div><div><dt className="text-xs text-neutral-500">Scenario</dt><dd className="mt-1 font-mono">{selected.item.structured_payload?.scenario_code}</dd></div></dl><p className="mt-3 text-xs text-neutral-500">Synthetic metadata only. This is not a patient record or a clinical conclusion.</p></div> : previewUrl && selected.asset?.content_type?.startsWith("image/") ? <div className="relative h-[min(62vh,620px)] min-h-[300px] overflow-hidden rounded-lg border border-[#dce3e8] bg-[#f4f7f8] p-2"><Image src={previewUrl} alt="Authorized source asset for annotation review" fill unoptimized sizes="(max-width: 1280px) 100vw, 60vw" className="object-contain" /></div> : <div className="rounded-lg border border-dashed border-neutral-200 bg-neutral-50 p-5 text-sm text-neutral-600">{previewUrl ? <a href={previewUrl} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-4">Open authorized source file preview</a> : "Source preview is unavailable. Confirm your project access and file modality."}</div>}
-              {selected.item.source_kind === "clinical_asset" && <p className="text-xs leading-5 text-[#71808a]">SOURCE EVIDENCE · Private preview link expires after five minutes. Do not download or redistribute source data outside approved project workflows.</p>}
+              {selected.item.source_kind === "clinical_asset" && <p className="text-xs leading-5 text-[#71808a]">SOURCE EVIDENCE · Previews are re-authorized on every request. Do not download or redistribute source data outside approved project workflows.</p>}
               <div className="jx-panel p-4"><p className="jx-eyebrow">ANNOTATOR SUBMISSION</p><p className="mt-2 text-sm font-semibold">{String(selected.annotation.labels.label ?? "No primary label")}</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-neutral-700">{String(selected.annotation.labels.finding ?? "No structured finding recorded.")}</p>{selected.annotation.notes && <p className="mt-3 whitespace-pre-wrap border-t border-neutral-100 pt-3 text-sm text-neutral-600">{selected.annotation.notes}</p>}<p className="mt-3 text-xs text-neutral-500">Annotator ID: {selected.annotation.annotator_id}</p></div>
               <form className="space-y-4 border-t border-neutral-100 pt-5" onSubmit={(event) => { event.preventDefault(); void recordDecision(); }}>
                 <div><p className="text-xs font-semibold uppercase tracking-wide text-neutral-500">Independent quality decision</p><h3 className="mt-1 text-base font-semibold">Review this annotation</h3></div>
