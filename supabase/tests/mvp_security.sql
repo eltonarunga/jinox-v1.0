@@ -1,6 +1,6 @@
 begin;
 
-select plan(31);
+select plan(35);
 
 select ok(
   (select count(*) = 22
@@ -323,6 +323,49 @@ select ok(
     in pg_get_functiondef('public.create_dataset_release(uuid)'::regprocedure)
   ) = 0,
   'dataset release checksums call pgcrypto digest in the extensions schema'
+);
+
+select ok(
+  position(
+    'The last administrator cannot be demoted'
+    in pg_get_functiondef('public.protect_profile_role_changes()'::regprocedure)
+  ) > 0,
+  'the last administrator cannot demote themselves'
+);
+
+select ok(
+  exists (
+    select 1 from pg_trigger
+    where tgname = 'enforce_observation_source_asset_consistency'
+  )
+  and exists (
+    select 1 from pg_trigger
+    where tgname = 'enforce_environmental_source_asset_consistency'
+  ),
+  'imported source assets must match owner and case'
+);
+
+select ok(
+  has_function_privilege('authenticated', 'public.rollback_failed_clinical_import(uuid)', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.rollback_failed_clinical_import(uuid)', 'EXECUTE'),
+  'failed import rollback is an authenticated owner RPC'
+);
+
+select ok(
+  exists (
+    select 1 from pg_policies
+    where schemaname = 'storage' and tablename = 'objects'
+      and policyname = 'case owners can delete unreleased clinical files'
+  )
+  and not exists (
+    select 1 from pg_policies
+    where schemaname = 'storage' and tablename = 'objects'
+      and policyname in (
+        'case owners can update private clinical files',
+        'case owners can delete private clinical files'
+      )
+  ),
+  'owners can delete only unreleased clinical objects'
 );
 
 select * from finish();
