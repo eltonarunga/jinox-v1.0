@@ -43,16 +43,42 @@ jobs:
 
       - name: Initialize isolated local Supabase configuration
         run: |
-          supabase init
-          if [ -f supabase/config.toml ]; then
-            sed -i -E 's/^project_id[[:space:]]*=.*/project_id = "jinox-migration-replay"/' supabase/config.toml
-          elif [ -f supabase/config.jsonc ]; then
-            sed -i -E 's/("project_id"[[:space:]]*:[[:space:]]*)"[^"]*"/\\1"jinox-migration-replay"/' supabase/config.jsonc
-          else
-            echo "Supabase CLI did not create a recognized config file"
-            exit 1
-          fi
-          grep -n "project_id" supabase/config.*
+          supabase init --force
+          cat > supabase/config.toml <<'EOF'
+          project_id = "jinox-migration-replay"
+
+          [api]
+          enabled = true
+          port = 54321
+          schemas = ["public", "graphql_public"]
+          extra_search_path = ["public", "extensions"]
+          max_rows = 1000
+
+          [db]
+          port = 54322
+          shadow_port = 54320
+          major_version = 17
+
+          [studio]
+          enabled = false
+
+          [analytics]
+          enabled = false
+
+          [auth]
+          enabled = true
+          site_url = "http://127.0.0.1:3000"
+          additional_redirect_urls = ["http://localhost:3000"]
+          jwt_expiry = 3600
+          enable_signup = true
+
+          [auth.email]
+          enable_signup = true
+          double_confirm_changes = true
+          enable_confirmations = false
+          EOF
+          supabase --workdir supabase status >/dev/null 2>&1 || true
+          grep -n "project_id" supabase/config.toml
 
       - name: Start disposable local Supabase stack
         timeout-minutes: 15
