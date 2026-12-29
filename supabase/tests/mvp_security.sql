@@ -1,6 +1,6 @@
 begin;
 
-select plan(36);
+select plan(37);
 
 select ok(
   (select count(*) = 22
@@ -378,6 +378,19 @@ select ok(
       )
   ),
   'owners can delete only unreleased clinical objects'
+);
+
+select ok(
+  not exists (
+    select 1 from pg_policies
+    where schemaname = 'storage' and tablename = 'objects'
+      and policyname in (
+        'case owners can read private clinical files',
+        'project collaborators can read assigned private clinical files',
+        'admins can read private clinical files for review'
+      )
+  ),
+  'authenticated clients cannot select clinical storage objects or mint signed URLs'
 );
 
 select * from finish();

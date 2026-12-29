@@ -67,5 +67,6 @@ Apply only after CI replay passes:
 - `20261229163029_fix_synthetic_curation_release_revision_eligibility.sql`
 - `20261229211000_fix_dataset_item_researcher_update_policy.sql`
 - `20261229214500_enforce_admin_import_and_source_asset_integrity.sql`
+- `20261229220000_revoke_client_clinical_storage_select.sql`
 
 Staging already recorded earlier synthetic workflow versions. Reconcile the staging ledger by version and content before applying later files. Do not rename applied versions.

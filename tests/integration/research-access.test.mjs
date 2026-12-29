@@ -170,8 +170,8 @@ test("assigned researcher, reviewer and owner can read an approved dataset asset
     assert.equal(asset.status, "approved", "Only approved assets should be exposed to project collaborators");
     const { data: signed, error: storageError } = await client.storage
       .from("jinox-clinical-assets").createSignedUrl(asset.storage_path, 60);
-    assert.equal(storageError, null, `Authorized project collaborator cannot read the private object: ${storageError?.message}`);
-    assert.ok(signed?.signedUrl);
+    assert.ok(storageError, "Authenticated clients must not mint signed URLs for clinical objects");
+    assert.equal(signed?.signedUrl ?? null, null);
   }
   for (const token of [env.JINOX_TEST_VIEWER_TOKEN, env.JINOX_TEST_UNRELATED_TOKEN]) {
     const { data, error } = await clientFor(token).from("clinical_assets")

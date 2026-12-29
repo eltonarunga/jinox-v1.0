@@ -30,6 +30,7 @@ jobs:
           JINOX_REQUIRE_STAGING_TESTS: "1"
           JINOX_TEST_SUPABASE_URL: ${{ secrets.JINOX_TEST_SUPABASE_URL }}
           JINOX_TEST_SUPABASE_ANON_KEY: ${{ secrets.JINOX_TEST_SUPABASE_ANON_KEY }}
+          JINOX_TEST_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.JINOX_TEST_SUPABASE_SERVICE_ROLE_KEY }}
           JINOX_TEST_PROJECT_ID: ${{ secrets.JINOX_TEST_PROJECT_ID }}
           JINOX_TEST_OWNER_INVARIANT_PROJECT_ID: ${{ secrets.JINOX_TEST_OWNER_INVARIANT_PROJECT_ID }}
           # Set this environment variable to "1" only after the reviewed owner-guard
