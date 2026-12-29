@@ -18,6 +18,7 @@ const required = [
   "JINOX_TEST_ANNOTATION_NEW_ASSIGNEE_ID",
   "JINOX_TEST_RELEASE_DATASET_ID",
   "JINOX_TEST_RELEASE_STALE_ITEM_ID",
+  "JINOX_TEST_RELEASE_WRONG_ASSIGNEE_ITEM_ID",
   "JINOX_TEST_RELEASE_ELIGIBLE_ITEM_ID",
 ];
 const missing = required.filter((key) => !env[key]);
@@ -165,6 +166,26 @@ workflowTest("queued item can be assigned to a project researcher", async () => 
   assert.equal(after.status, "queued");
 });
 
+workflowTest("curation rejects an item whose latest assigned annotation revision is a draft", async () => {
+  const { error } = await reviewer().rpc("curate_dataset_item", {
+    p_dataset_item_id: env.JINOX_TEST_RELEASE_STALE_ITEM_ID,
+    p_decision: "include",
+    p_rationale: "",
+  });
+  assert.ok(error, "Curation must reject an item when its latest annotation revision is a draft");
+  assert.match(error.message, /current assigned researcher|current annotation revision|latest annotation revision/i);
+});
+
+workflowTest("curation rejects an accepted annotation from a former assignee", async () => {
+  const { error } = await reviewer().rpc("curate_dataset_item", {
+    p_dataset_item_id: env.JINOX_TEST_RELEASE_WRONG_ASSIGNEE_ITEM_ID,
+    p_decision: "include",
+    p_rationale: "",
+  });
+  assert.ok(error, "Curation must reject an annotation that does not belong to the current assignee");
+  assert.match(error.message, /current assigned researcher|current annotation revision|latest annotation revision/i);
+});
+
 workflowTest("release manifest excludes an item whose latest revision is a draft", async () => {
   const { data: release, error } = await owner().rpc("create_dataset_release", {
     p_dataset_id: env.JINOX_TEST_RELEASE_DATASET_ID,
@@ -181,6 +202,8 @@ workflowTest("release manifest excludes an item whose latest revision is a draft
     "Positive-control item should be present in the release");
   assert.ok(!itemIds.includes(env.JINOX_TEST_RELEASE_STALE_ITEM_ID),
     "Item with a newer draft revision must be excluded");
+  assert.ok(!itemIds.includes(env.JINOX_TEST_RELEASE_WRONG_ASSIGNEE_ITEM_ID),
+    "Item with an accepted annotation from a former assignee must be excluded");
   assert.equal(new Set(itemIds).size, itemIds.length, "Manifest must not contain duplicate dataset items");
   assert.equal(row.manifest_sha256, release.manifest_sha256);
 });
