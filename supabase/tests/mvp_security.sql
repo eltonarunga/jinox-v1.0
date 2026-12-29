@@ -1,6 +1,6 @@
 begin;
 
-select plan(25);
+select plan(27);
 
 select ok(
   (select count(*) = 22
@@ -252,6 +252,30 @@ select ok(
   and not has_table_privilege('authenticated', 'public.dataset_item_curation_events', 'INSERT')
   and not has_table_privilege('authenticated', 'public.dataset_releases', 'INSERT'),
   'curation history and immutable release manifests are RLS-protected and read-only to clients'
+);
+
+select ok(
+  position(
+    'order by a.revision desc, a.created_at desc, a.id desc'
+    in pg_get_functiondef('public.curate_dataset_item(uuid,text,text)'::regprocedure)
+  ) > 0
+  and position(
+    'a.annotator_id = v_item.assigned_to'
+    in pg_get_functiondef('public.curate_dataset_item(uuid,text,text)'::regprocedure)
+  ) > 0,
+  'curation selects the latest revision for the currently assigned researcher'
+);
+
+select ok(
+  position(
+    'order by an.revision desc, an.created_at desc, an.id desc'
+    in pg_get_functiondef('public.create_dataset_release(uuid)'::regprocedure)
+  ) > 0
+  and position(
+    'an.annotator_id = i.assigned_to'
+    in pg_get_functiondef('public.create_dataset_release(uuid)'::regprocedure)
+  ) > 0,
+  'release selects the latest revision for the currently assigned researcher'
 );
 
 select * from finish();
