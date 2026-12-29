@@ -1,6 +1,13 @@
 name: Supabase Migration Replay
 
 on:
+  push:
+    branches: [feat/synthetic-data-closed-loop]
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - "scripts/ci/local-auth-identities.mjs"
+      - ".github/workflows/migration-replay.yml"
   pull_request:
     branches: [main]
     paths:
