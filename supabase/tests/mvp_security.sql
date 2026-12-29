@@ -1,6 +1,6 @@
 begin;
 
-select plan(27);
+select plan(31);
 
 select ok(
   (select count(*) = 22
@@ -164,7 +164,8 @@ select ok(
 );
 
 select ok(
-  has_table_privilege('authenticated', 'public.dataset_items', 'UPDATE')
+  has_column_privilege('authenticated', 'public.dataset_items', 'assigned_to', 'UPDATE')
+  and has_column_privilege('authenticated', 'public.dataset_items', 'status', 'UPDATE')
   and has_table_privilege('authenticated', 'public.dataset_annotations', 'UPDATE'),
   'annotation assignment and draft update table privileges are present'
 );
@@ -276,6 +277,52 @@ select ok(
     in pg_get_functiondef('public.create_dataset_release(uuid)'::regprocedure)
   ) > 0,
   'release selects the latest revision for the currently assigned researcher'
+);
+
+select ok(
+  position(
+    'dataset_items.status'
+    in pg_get_expr(
+      (select polwithcheck from pg_policy where polname = 'managers assign items and researchers update own status'),
+      'public.dataset_items'::regclass
+    )
+  ) > 0
+  and position(
+    'd.status'
+    in pg_get_expr(
+      (select polwithcheck from pg_policy where polname = 'managers assign items and researchers update own status'),
+      'public.dataset_items'::regclass
+    )
+  ) = 0,
+  'researcher item updates check dataset item status rather than dataset status'
+);
+
+select ok(
+  has_column_privilege('authenticated', 'public.dataset_items', 'assigned_to', 'UPDATE')
+  and has_column_privilege('authenticated', 'public.dataset_items', 'status', 'UPDATE')
+  and not has_column_privilege('authenticated', 'public.dataset_items', 'source_kind', 'UPDATE')
+  and not has_column_privilege('authenticated', 'public.dataset_items', 'structured_payload', 'UPDATE')
+  and not has_column_privilege('authenticated', 'public.dataset_items', 'clinical_asset_id', 'UPDATE'),
+  'authenticated clients can update assignment and status only'
+);
+
+select ok(
+  not has_table_privilege('authenticated', 'public.dataset_items', 'TRUNCATE')
+  and not has_table_privilege('authenticated', 'public.research_audit_logs', 'TRUNCATE')
+  and not has_table_privilege('anon', 'public.dataset_items', 'TRUNCATE'),
+  'anonymous and authenticated roles cannot truncate application tables'
+);
+
+select ok(
+  position(
+    'extensions.digest'
+    in pg_get_functiondef('public.create_dataset_release(uuid)'::regprocedure)
+  ) > 0
+  and position(
+    'public.digest'
+    in pg_get_functiondef('public.create_dataset_release(uuid)'::regprocedure)
+  ) = 0,
+  'dataset release checksums call pgcrypto digest in the extensions schema'
 );
 
 select * from finish();
