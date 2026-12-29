@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
+import { assetPreviewPath } from "@/lib/storage/asset-preview";
 
 type Asset = {
   id: string;
@@ -55,7 +56,6 @@ export default function AssetReviewPage() {
   const [actorId, setActorId] = useState("");
   const [filter, setFilter] = useState("all");
   const [reasons, setReasons] = useState<Record<string, string>>({});
-  const [previewUrls, setPreviewUrls] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -102,19 +102,6 @@ export default function AssetReviewPage() {
 
   useEffect(() => { void load(); }, [load]);
 
-  async function createPreview(asset: Asset) {
-    if (!supabase) return;
-    setError("");
-    const { data, error: previewError } = await supabase.storage
-      .from("jinox-clinical-assets")
-      .createSignedUrl(asset.storage_path, 300);
-    if (previewError || !data?.signedUrl) {
-      setError(previewError?.message ?? "A temporary preview link could not be created.");
-      return;
-    }
-    setPreviewUrls((current) => ({ ...current, [asset.id]: data.signedUrl }));
-  }
-
   async function submitDecision(asset: Asset, decision: Decision) {
     if (!supabase) return;
     const reason = (reasons[asset.id] ?? "").trim();
@@ -137,11 +124,6 @@ export default function AssetReviewPage() {
     } else {
       setNotice(`${asset.original_filename}: ${label(decision)} decision recorded.`);
       setReasons((current) => ({ ...current, [asset.id]: "" }));
-      setPreviewUrls((current) => {
-        const next = { ...current };
-        delete next[asset.id];
-        return next;
-      });
       await load();
     }
     setBusyId("");
@@ -209,8 +191,7 @@ export default function AssetReviewPage() {
                   </div>
 
                   <div className="mt-4 flex flex-wrap items-center gap-3">
-                    <button type="button" onClick={() => void createPreview(asset)} className="jx-button-secondary">Generate 5-minute file link</button>
-                    {previewUrls[asset.id] && <a href={previewUrls[asset.id]} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold underline">Open private file</a>}
+                    <a href={assetPreviewPath(asset.id)} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold underline">Open private file</a>
                     <span className="text-xs text-slate-500">Uploader: {asset.owner_id}</span>
                     {asset.owner_id === actorId && <span className="text-xs font-medium text-amber-800">You uploaded this item; another administrator must review it.</span>}
                   </div>
