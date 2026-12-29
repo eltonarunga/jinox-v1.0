@@ -204,8 +204,10 @@ export default function DataIntakePage() {
         status: "pending_review",
       }).select("id").single();
       if (metadataError || !asset) {
-        await supabase.storage.from("jinox-clinical-assets").remove([storagePath]);
-        failures.push(`${file.name}: the file could not be registered. Please retry or contact your workspace administrator.`);
+        const { error: orphanCleanupError } = await supabase.storage.from("jinox-clinical-assets").remove([storagePath]);
+        failures.push(orphanCleanupError
+          ? `${file.name}: the file could not be registered and the unregistered upload could not be removed.`
+          : `${file.name}: the file could not be registered. Please retry or contact your workspace administrator.`);
       } else {
         succeeded += 1;
         if (modality === "clinical_record" || modality === "environmental_dataset") {
@@ -229,10 +231,17 @@ export default function DataIntakePage() {
             }));
             const { error: importError } = await supabase.from("clinical_observations").insert(observationsToInsert);
             if (importError) {
-              await supabase.from("clinical_assets").delete().eq("id", asset.id);
-              await supabase.storage.from("jinox-clinical-assets").remove([storagePath]);
+              const { data: rollback, error: rollbackError } = await supabase.rpc("rollback_failed_clinical_import", {
+                p_asset_id: asset.id,
+              });
+              const rollbackPath = rollback && typeof rollback === "object" && "storage_path" in rollback
+                ? String((rollback as { storage_path: string }).storage_path)
+                : storagePath;
+              const { error: storageCleanupError } = await supabase.storage.from("jinox-clinical-assets").remove([rollbackPath]);
               succeeded -= 1;
-              failures.push(`${file.name}: clinical rows could not be imported; the partial file upload was rolled back.`);
+              failures.push(rollbackError || storageCleanupError
+                ? `${file.name}: clinical rows could not be imported and cleanup of the partial upload failed.`
+                : `${file.name}: clinical rows could not be imported; the partial file upload was rolled back.`);
             } else importedClinicalRows += observationsToInsert.length;
           } else {
             const measurementsToInsert = parsed.records.map((record, rowIndex) => ({
@@ -253,10 +262,17 @@ export default function DataIntakePage() {
             }));
             const { error: importError } = await supabase.from("environmental_measurements").insert(measurementsToInsert);
             if (importError) {
-              await supabase.from("clinical_assets").delete().eq("id", asset.id);
-              await supabase.storage.from("jinox-clinical-assets").remove([storagePath]);
+              const { data: rollback, error: rollbackError } = await supabase.rpc("rollback_failed_clinical_import", {
+                p_asset_id: asset.id,
+              });
+              const rollbackPath = rollback && typeof rollback === "object" && "storage_path" in rollback
+                ? String((rollback as { storage_path: string }).storage_path)
+                : storagePath;
+              const { error: storageCleanupError } = await supabase.storage.from("jinox-clinical-assets").remove([rollbackPath]);
               succeeded -= 1;
-              failures.push(`${file.name}: environmental rows could not be imported; the partial file upload was rolled back.`);
+              failures.push(rollbackError || storageCleanupError
+                ? `${file.name}: environmental rows could not be imported and cleanup of the partial upload failed.`
+                : `${file.name}: environmental rows could not be imported; the partial file upload was rolled back.`);
             } else importedEnvironmentalRows += measurementsToInsert.length;
           }
         }
