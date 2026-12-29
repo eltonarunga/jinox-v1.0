@@ -65,7 +65,7 @@ export default function QualityWorkspacePage() {
       const assetIds = [...new Set(reviewableItems.map((item) => item.clinical_asset_id).filter((id): id is string => Boolean(id)))];
       const [annotationResult, assetResult] = await Promise.all([
         supabase.from("dataset_annotations").select("id,dataset_item_id,annotator_id,labels,notes,status,revision,updated_at")
-          .in("dataset_item_id", itemIds).eq("status", "submitted").order("updated_at", { ascending: false }),
+          .in("dataset_item_id", itemIds).order("revision", { ascending: false }).order("updated_at", { ascending: false }),
         supabase.from("clinical_assets").select("id,original_filename,modality,content_type,storage_path,status").in("id", assetIds),
       ]);
       if (annotationResult.error || assetResult.error) throw new Error("Could not load submitted annotations or their authorized source metadata.");
@@ -79,8 +79,12 @@ export default function QualityWorkspacePage() {
       for (const annotation of annotations) {
         const item = itemById.get(annotation.dataset_item_id);
         const dataset = item ? datasetById.get(item.dataset_id) : undefined;
-        if (!item || !dataset || annotation.annotator_id === auth.user.id || seen.has(item.id)) continue;
+        if (!item || !dataset || item.assigned_to !== annotation.annotator_id || seen.has(item.id)) continue;
+        // The first revision for the current assignee is authoritative. Mark it
+        // seen even when it is a draft so an older submitted revision cannot
+        // re-enter the independent-review queue.
         seen.add(item.id);
+        if (annotation.status !== "submitted" || annotation.annotator_id === auth.user.id) continue;
         nextQueue.push({ dataset, item, annotation, asset: item.clinical_asset_id ? assetById.get(item.clinical_asset_id) : undefined });
       }
       setQueue(nextQueue);
