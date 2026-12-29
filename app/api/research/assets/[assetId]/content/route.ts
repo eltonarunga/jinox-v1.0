@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { jsonError } from "@/lib/research-auth";
 import { getSupabaseCookieClient } from "@/lib/supabase/server";
+import { getServiceRoleClient } from "@/lib/supabase/service-role";
 import { isAssetId, previewContentType } from "@/lib/storage/asset-preview";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +29,10 @@ export async function GET(
     return jsonError("Asset preview is unavailable.", 404);
   }
 
-  const { data: file, error: downloadError } = await supabase.storage
+  const storage = getServiceRoleClient();
+  if (!storage) return jsonError("Private preview is not configured.", 503);
+
+  const { data: file, error: downloadError } = await storage.storage
     .from("jinox-clinical-assets")
     .download(asset.storage_path);
 

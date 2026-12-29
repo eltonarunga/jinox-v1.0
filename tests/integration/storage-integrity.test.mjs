@@ -11,6 +11,7 @@ const EXPECTED_STAGING_PROJECT_REF = "qjodfkykbtglleynbqid";
 const required = [
   "JINOX_TEST_SUPABASE_URL",
   "JINOX_TEST_SUPABASE_ANON_KEY",
+  "JINOX_TEST_SUPABASE_SERVICE_ROLE_KEY",
   "JINOX_TEST_OWNER_TOKEN",
   "JINOX_TEST_UNRELATED_TOKEN",
   "JINOX_TEST_PENDING_ASSET_ID",
@@ -55,6 +56,12 @@ function clientFor(token) {
   });
 }
 
+function privilegedClient() {
+  return createClient(env.JINOX_TEST_SUPABASE_URL, env.JINOX_TEST_SUPABASE_SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+}
+
 async function downloadObject(client, path) {
   return client.storage.from(bucket).download(path);
 }
@@ -89,7 +96,8 @@ async function sameBytes(left, right) {
  * even though the client received an error response.
  */
 async function assertOriginalObject(owner, path, original, contentType) {
-  const initial = await downloadObject(owner, path);
+  const verifier = privilegedClient();
+  const initial = await downloadObject(verifier, path);
   const unchanged = !initial.error && initial.data && await sameBytes(initial.data, original);
 
   if (unchanged) return true;
@@ -106,7 +114,7 @@ async function assertOriginalObject(owner, path, original, contentType) {
     });
     lastRestoreError = restore.error;
 
-    const verification = await downloadObject(owner, path);
+    const verification = await downloadObject(verifier, path);
     lastReadError = verification.error;
     if (!verification.error && verification.data && await sameBytes(verification.data, original)) {
       // Return false so the caller fails the authorization assertion even
@@ -149,8 +157,10 @@ async function getPendingAsset(owner) {
 storageTest("asset owner cannot overwrite or delete a registered clinical object", async () => {
   const owner = clientFor(env.JINOX_TEST_OWNER_TOKEN);
   const { asset } = await getPendingAsset(owner);
-  const { data: original, error: originalError } = await downloadObject(owner, asset.storage_path);
-  assert.equal(originalError, null, `Registered object must be readable by its owner: ${originalError?.message}`);
+  const { error: ownerReadError } = await downloadObject(owner, asset.storage_path);
+  assert.ok(ownerReadError, "An owner must not download a registered clinical object directly");
+  const { data: original, error: originalError } = await downloadObject(privilegedClient(), asset.storage_path);
+  assert.equal(originalError, null, `Registered object must remain readable to the privileged verifier: ${originalError?.message}`);
   assert.ok(original);
 
   const replacement = new Blob(["JinoX storage overwrite denial probe"], { type: asset.content_type });
@@ -183,7 +193,7 @@ storageTest("unrelated user cannot overwrite or delete another user's registered
   const owner = clientFor(env.JINOX_TEST_OWNER_TOKEN);
   const unrelated = clientFor(env.JINOX_TEST_UNRELATED_TOKEN);
   const { asset } = await getPendingAsset(owner);
-  const { data: original, error: originalError } = await downloadObject(owner, asset.storage_path);
+  const { data: original, error: originalError } = await downloadObject(privilegedClient(), asset.storage_path);
   assert.equal(originalError, null);
   assert.ok(original);
 

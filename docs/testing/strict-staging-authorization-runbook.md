@@ -30,6 +30,7 @@ Add the following as **environment secrets** in the repository's `jinox-staging`
 
 - `JINOX_TEST_SUPABASE_URL`
 - `JINOX_TEST_SUPABASE_ANON_KEY`
+- `JINOX_TEST_SUPABASE_SERVICE_ROLE_KEY`
 - `JINOX_TEST_PROJECT_ID`
 - `JINOX_TEST_DATASET_ID`
 - `JINOX_TEST_OWNER_TOKEN`
