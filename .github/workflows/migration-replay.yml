@@ -10,7 +10,6 @@ on:
       - "scripts/ci/local-synthetic-closed-loop.mjs"
       - ".github/workflows/migration-replay.yml"
   pull_request:
-    branches: [main]
     paths:
       - "supabase/migrations/**"
       - "supabase/tests/**"
