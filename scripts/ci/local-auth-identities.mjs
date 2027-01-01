@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
-const url = process.env.API_URL;
-const anonKey = process.env.ANON_KEY;
-const serviceRoleKey = process.env.SERVICE_ROLE_KEY;
+const normalizeEnv = (value) => value?.trim().replace(/^["\']|["\']$/g, "");
+const url = normalizeEnv(process.env.API_URL);
+const anonKey = normalizeEnv(process.env.ANON_KEY);
+const serviceRoleKey = normalizeEnv(process.env.SERVICE_ROLE_KEY);
 assert.ok(url && anonKey && serviceRoleKey, "Local Supabase API_URL, ANON_KEY and SERVICE_ROLE_KEY are required");
+assert.match(url, /^https?:\/\//i, `Local Supabase API_URL must be HTTP(S), received: ${JSON.stringify(url)}`);
 
 const admin = createClient(url, serviceRoleKey, {
   auth: { persistSession: false, autoRefreshToken: false },
