@@ -49,9 +49,9 @@ export default function AdminDashboardPage() {
     setSavingId("");
   }
 
-  if (loading) return <main className="grid min-h-screen place-items-center bg-[#f3f6f7] px-4 text-sm text-slate-500">Loading admin dashboard…</main>;
+  if (loading) return <main className="grid min-h-screen place-items-center bg-[#f7f7f7] px-4 text-sm text-slate-500">Loading admin dashboard…</main>;
 
-  return <main className="min-h-screen text-[#18212b]">
+  return <main className="min-h-screen text-[#111111]">
     <div className="jx-page max-w-6xl">
       <header className="jx-page-header">
         <div><Link href="/" className="text-sm font-bold text-slate-950">JinoX AI</Link><p className="jx-eyebrow mt-3">Platform administration</p><h1 className="jx-heading">Admin dashboard</h1><p className="jx-subheading">Manage user profiles and access levels.</p></div>
