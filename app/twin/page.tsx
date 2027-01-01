@@ -51,7 +51,7 @@ export default function DigitalTwinPage() {
   useEffect(() => { void refreshDetails(caseId); }, [caseId, refreshDetails]);
 
   const selected = cases.find((item) => item.id === caseId);
-  return <main className="min-h-screen text-[#18212b]"><div className="jx-page max-w-6xl">
+  return <main className="min-h-screen text-[#111111]"><div className="jx-page max-w-6xl">
     <header className="jx-page-header"><div><p className="jx-eyebrow">CASE MANAGEMENT / SOURCE RECORDS</p><h1 className="jx-heading">Case records</h1><p className="jx-subheading">Review uploaded files and dated observations for a selected case.</p></div></header>
     <PrototypeDataNotice className="mt-5" />
     <div className="jx-notice mt-5"><strong>Record viewer only.</strong> 3D and biological simulation are not available.</div>

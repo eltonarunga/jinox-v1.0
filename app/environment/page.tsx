@@ -84,7 +84,7 @@ export default function EnvironmentalDataPage() {
     setNotice("Measurement saved. It is source-attributed research data, not a clinical risk score.");
   }
 
-  return <main className="min-h-screen text-[#111111]"><div className="jx-page max-w-5xl">
+  return <main className="min-h-screen text-[#18212b]"><div className="jx-page max-w-5xl">
     <header className="jx-page-header"><div><p className="jx-eyebrow">RESEARCH DATA / ENVIRONMENTAL MEASUREMENTS</p><h1 className="jx-heading">Environmental data</h1><p className="jx-subheading">Capture source-attributed water and climate measurements for oral-health research. County-level measurements are not a substitute for a verified sample result.</p></div></header>
     {error && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     {notice && <p role="status" className="jx-notice mt-4">{notice}</p>}

@@ -90,7 +90,7 @@ export default function DiagnosticsWorkspacePage() {
     return record ? `${record.case_code} · ${record.county}` : "Case";
   };
 
-  return <main className="min-h-screen text-[#111111]"><div className="jx-page max-w-5xl">
+  return <main className="min-h-screen text-[#18212b]"><div className="jx-page max-w-5xl">
     <header className="jx-page-header"><div><p className="jx-eyebrow">CLINICAL RECORDS / HUMAN-ENTERED</p><h1 className="jx-heading">Clinical assessments</h1><p className="jx-subheading">Record and review clinician-entered impressions for a pseudonymous case. This is a documentation workflow, not an AI diagnostic engine.</p></div></header>
     <PrototypeDataNotice className="mt-5" />
     <div className="jx-notice mt-5"><strong>AI diagnostic status: not connected.</strong> No validated inference model is configured in this release. Do not use this prototype as a substitute for professional examination, clinical guidelines, emergency assessment or referral. The role confirmation below is self-attested and does not verify credentials.</div>
