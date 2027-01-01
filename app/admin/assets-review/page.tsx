@@ -162,7 +162,7 @@ export default function AssetReviewPage() {
   }
 
   return (
-    <main className="min-h-screen text-[#111111]"><div className="jx-page max-w-6xl">
+    <main className="min-h-screen text-[#18212b]"><div className="jx-page max-w-6xl">
 
         <header className="jx-page-header">
           <div>
