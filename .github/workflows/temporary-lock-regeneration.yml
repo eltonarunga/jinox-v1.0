@@ -1,0 +1,34 @@
+name: Temporary dependency lock regeneration
+
+on:
+  push:
+    branches:
+      - feat/synthetic-data-closed-loop
+    paths:
+      - ".github/workflows/temporary-lock-regeneration.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Regenerate vulnerable transitive dependency resolutions
+        run: npm audit fix --package-lock-only
+      - name: Validate clean locked installation and audit
+        run: |
+          npm ci
+          npm audit --audit-level=high
+      - name: Upload regenerated lockfile
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: regenerated-package-lock
+          path: package-lock.json
+          retention-days: 3
