@@ -261,16 +261,3 @@ main section > h2, main aside > h2 {
 main .divide-neutral-100 > :not([hidden]) ~ :not([hidden]),
 main .divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #ededed; }
 main .text-neutral-600, main .text-slate-600 { color: #555555; }
-
-/* Normalize legacy arbitrary-value utility classes without changing behavior. */
-main [class~="bg-[#254c5b]"], aside [class~="bg-[#254c5b]"] { background-color: #111111 !important; }
-main [class~="bg-[#183c49]"], aside [class~="bg-[#183c49]"] { background-color: #333333 !important; }
-main [class~="text-[#315f70]"], aside [class~="text-[#315f70]"] { color: #111111 !important; }
-main [class~="text-[#183c49]"], aside [class~="text-[#183c49]"] { color: #333333 !important; }
-main [class~="border-[#315f70]"], aside [class~="border-[#315f70]"] { border-color: #777777 !important; }
-main [class~="bg-[#edf2f4]"], aside [class~="bg-[#edf2f4]"] { background-color: #eeeeee !important; }
-main [class~="bg-[#edf4f5]"] { background-color: #eeeeee !important; }
-main [class~="border-[#cbd9de]"] { border-color: #d5d5d5 !important; }
-main [class~="text-[#60727e]"], aside [class~="text-[#60727e]"] { color: #555555 !important; }
-main [class~="bg-[#eaf1f3]"] { background-color: #f1f1f1 !important; }
-main [class~="text-[#254c5b]"], aside [class~="text-[#254c5b]"] { color: #111111 !important; }
