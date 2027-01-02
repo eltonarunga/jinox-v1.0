@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect } from "react";
 
 export default function Error({
@@ -32,7 +33,7 @@ export default function Error({
             <button type="button" onClick={reset} className="jx-button-primary">
               Try again
             </button>
-            <a href="/" className="jx-button-secondary">Return to overview</a>
+            <Link href="/" className="jx-button-secondary">Return to overview</Link>
           </div>
         </section>
       </div>
