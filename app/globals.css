@@ -274,3 +274,27 @@ main [class~="border-[#cbd9de]"] { border-color: #d5d5d5 !important; }
 main [class~="text-[#60727e]"], aside [class~="text-[#60727e]"] { color: #555555 !important; }
 main [class~="bg-[#eaf1f3]"] { background-color: #f1f1f1 !important; }
 main [class~="text-[#254c5b]"], aside [class~="text-[#254c5b]"] { color: #111111 !important; }
+
+/* Keep shared navigation and footer aligned with the monochrome workspace system. */
+aside.fixed, header.sticky {
+  border-color: #e5e5e5;
+  background-color: #fafafa;
+}
+aside.fixed a, header.sticky a {
+  color: #333333;
+}
+aside.fixed a[aria-current="page"] {
+  background-color: #111111;
+  color: #ffffff;
+}
+aside.fixed a[aria-current="page"] span {
+  color: inherit;
+}
+aside.fixed .border-t, header.sticky .border-t {
+  border-color: #e5e5e5;
+}
+footer {
+  border-color: #e5e5e5;
+  background-color: #fafafa;
+}
+footer a:hover { color: #111111; }
