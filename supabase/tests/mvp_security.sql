@@ -1,6 +1,6 @@
 begin;
 
-select plan(37);
+select plan(38);
 
 select ok(
   (select count(*) = 22
@@ -391,6 +391,24 @@ select ok(
       )
   ),
   'authenticated clients cannot select clinical storage objects or mint signed URLs'
+);
+
+select ok(
+  exists (
+    select 1 from storage.buckets
+    where id = 'jinox-quarantine-assets'
+      and public = false
+      and file_size_limit = 10485760
+  )
+  and not exists (
+    select 1 from pg_policies
+    where schemaname = 'storage' and tablename = 'objects'
+      and (
+        coalesce(qual, '') like '%jinox-quarantine-assets%'
+        or coalesce(with_check, '') like '%jinox-quarantine-assets%'
+      )
+  ),
+  'quarantine bucket is private and has no authenticated storage policies'
 );
 
 select * from finish();
